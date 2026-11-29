@@ -120,3 +120,11 @@ def test_busy_port_is_explained() -> None:
 
     assert "already running" in _explain(OSError(10048, "in use"), 8765)
     assert _explain(ValueError("bad folder"), 8765) == "bad folder"
+
+
+def test_toggle_status_when_nothing_runs() -> None:
+    from broadcast.toggle import overlay_status, toggle  # noqa: PLC0415 (kept beside the toggle tests)
+
+    assert asyncio.run(overlay_status(free_port())) is None
+    with pytest.raises(ValueError, match="outside"):
+        asyncio.run(toggle(80, None))

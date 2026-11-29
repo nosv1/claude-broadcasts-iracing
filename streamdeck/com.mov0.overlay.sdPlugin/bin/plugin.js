@@ -20,7 +20,8 @@ const OFF = 0;
 const ON = 1;
 // The plugin folder is linked into Stream Deck's Plugins folder from the repo: bin -> plugin -> streamdeck -> repo.
 const REPO = path.resolve(fs.realpathSync(__dirname), "..", "..", "..");
-const PYTHONW = path.join(REPO, ".venv", "Scripts", "pythonw.exe");
+const PYTHON = path.join(REPO, ".venv", "Scripts", "python.exe");
+const TOGGLE_SCRIPT = path.join(REPO, "scripts", "overlay-toggle.cmd");
 
 /**
  * @typedef {{port: number, uuid: string, registerEvent: string}} LaunchArgs
@@ -76,14 +77,15 @@ async function probe(plugin) {
   }
 }
 
-/** Run `broadcast toggle` detached, the same command the .cmd script runs. @param {Plugin} plugin @param {string} context */
+/** Run scripts/overlay-toggle.cmd, which opens the small window that says what the press did.
+ * @param {Plugin} plugin @param {string} context */
 function toggle(plugin, context) {
-  if (!fs.existsSync(PYTHONW)) {
-    console.error("no Python environment at", PYTHONW, "(run uv sync in the repo)");
+  if (!fs.existsSync(PYTHON) || !fs.existsSync(TOGGLE_SCRIPT)) {
+    console.error("missing", PYTHON, "or", TOGGLE_SCRIPT, "(run uv sync in the repo)");
     send(plugin, { event: "showAlert", context });
     return;
   }
-  const child = spawn(PYTHONW, ["-m", "broadcast", "toggle", "--log", path.join("logs", "overlay.log")],
+  const child = spawn("cmd.exe", ["/d", "/c", TOGGLE_SCRIPT],
     { cwd: REPO, detached: true, stdio: "ignore", windowsHide: true });
   child.once("error", (err) => {
     console.error("could not start the overlay:", err);

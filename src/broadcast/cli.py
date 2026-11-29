@@ -14,7 +14,8 @@ from broadcast.engine import OFFLINE
 from broadcast.live import LiveSource, Recorder
 from broadcast.replay import Recording
 from broadcast.run import ReplayOptions, play, run_live
-from broadcast.server import DEFAULT_PORT, Hub, request_stop
+from broadcast.server import DEFAULT_PORT, Hub
+from broadcast.toggle import toggle
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -91,20 +92,13 @@ async def _live(args: argparse.Namespace) -> int:
     return 0
 
 
-async def _toggle(args: argparse.Namespace) -> int:
-    if await request_stop(args.port):
-        logger.info("asked the running overlay to stop")
-        return 0
-    return await _live(args)
-
-
 async def _run(args: argparse.Namespace) -> int:
     if args.command == "replay":
         return await _replay(args)
     if args.command == "live":
         return await _live(args)
     if args.command == "toggle":
-        return await _toggle(args)
+        return await toggle(args.port, args.record)
     raise ValueError(f"unknown command {args.command!r}")
 
 

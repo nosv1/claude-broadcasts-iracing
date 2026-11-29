@@ -1,5 +1,5 @@
 @echo off
-rem Stream Deck button (System > Open, pointed at this file): starts the overlay live from iRacing, or stops it
-rem if it is already running. No console window stays open; the log is logs\overlay.log.
+rem The Stream Deck button (the plugin runs this; a plain System > Open action can too): starts the overlay live from
+rem iRacing, or stops it if it is running. A small window shows what happened for a few seconds, then closes.
 cd /d "%~dp0.."
-start "" ".venv\Scripts\pythonw.exe" -m broadcast toggle --log logs\overlay.log
+start "Mo v0 overlay" ".venv\Scripts\python.exe" -m broadcast toggle
