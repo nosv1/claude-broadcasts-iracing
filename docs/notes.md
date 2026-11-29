@@ -2,6 +2,19 @@
 
 Newest first. Update at sign-off, commit as Claude.
 
+## 2026-11-29 (desktop, evening)
+
+- **First real race recorded:** Sebring GT3 team event (solo), ~80 min, 260 MB at `recordings/20261129-110051`
+  (gitignored; retired early, office too hot). Replay showed a PIT STOP popup every 9 s through the pit window: pit
+  popups now only for Chris, cars within 3, and the top 3 (5 instead of ~35 in that window, ~1 popup a minute overall).
+- Driver-change popup + 20 s blue row with the new driver; track-temp popup (3°C step).
+- Look: tower and LIVE card solid (YouTube smears see-through panels); rows baseline-aligned (Playfair sat low);
+  caps for labels/status words, title case for header and weather; no "left" in the header; hollow outlined numbers
+  tried and dropped; wetness in plain words (Dry, Damp, Wet, Very Wet, Soaked); popup titles one line.
+- **Preview without iRacing:** `uv run python tools/preview.py <out.html>` builds a one-file page; published as the
+  "Mo v0 Overlay Preview" artifact (https://claude.ai/artifact/M669yiMx1gKejVGXSP2LyD).
+- **Open:** team races show team names ("CRI", cut-off long names); driver names suggested since he solos; his call.
+
 ## 2026-11-29 (desktop, afternoon)
 
 - Driver marks (black, slowdown, meatball, tow, DQ), wet-tyre badge, weather footer and popups, endurance handling
