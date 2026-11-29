@@ -164,12 +164,6 @@ body[data-state="waiting"] .bug .live::before { background: var(--dim); }
 
 /* Track flags change the tower (no popups, Chris 11-29): a thick strip across its top in the flag's colour, and the
    label beside the header names it. A caution also turns the header yellow. Solid colours, no animation. */
-.tower[data-flag] { border-top-width: 0; }
-.tower[data-flag]::before { content: ""; display: block; height: .45rem; }
-.tower[data-flag="green"]::before { background: #2fa24b; }
-.tower[data-flag="yellow"]::before, .tower[data-flag="caution"]::before { background: #f2c14e; }
-.tower[data-flag="white"]::before { background: #f0f0f0; }
-.tower[data-flag="checkered"]::before { background: repeating-conic-gradient(#f0f0f0 0 25%, #0f0f0b 0 50%) 0 0 / .45rem .45rem; }
 .tower[data-flag="green"] .thead small { color: #4cc56a; }
 .tower[data-flag="yellow"] .thead small { color: #f2c14e; }
 .tower[data-flag="white"] .thead small, .tower[data-flag="checkered"] .thead small { color: #f0f0f0; }
@@ -182,9 +176,18 @@ body[data-state="waiting"] .bug .live::before { background: var(--dim); }
    silver top line becomes a strip of its own with rounded top corners (the flag strip reuses it). The tower doesn't
    clip its corners: the iR tag sits just outside its right edge. */
 .tower, .pop { border-radius: .45rem; border-top: 0; border-image: none; }
-.tower::before { content: ""; display: block; height: .12rem; border-radius: .45rem .45rem 0 0;
-  background: linear-gradient(90deg, #f4f3ee, #3a3a32); }
-.tower[data-flag]::before { height: .45rem; }
 .pop { overflow: hidden; }
 .pop::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: .12rem;
   background: linear-gradient(90deg, #f4f3ee, #3a3a32); }
+
+/* The tower's top strip (silver, or the flag's colour) is painted as part of its own background, so the rounded
+   corners clip it; as a separate bar it stuck out square at the corners (Chris spotted it, 11-29). */
+.tower { --strip: linear-gradient(90deg, #f4f3ee, #3a3a32); --strip-h: .12rem; padding-top: var(--strip-h);
+  background: var(--strip) 0 0 / 100% var(--strip-h) no-repeat, linear-gradient(135deg, var(--bg2), var(--bg) 50%, var(--bg2)); }
+.tower[data-flag] { --strip-h: .45rem; }
+.tower[data-flag="green"] { --strip: linear-gradient(#2fa24b, #2fa24b); }
+.tower[data-flag="yellow"], .tower[data-flag="caution"] { --strip: linear-gradient(#f2c14e, #f2c14e); }
+.tower[data-flag="white"] { --strip: linear-gradient(#f0f0f0, #f0f0f0); }
+.tower[data-flag="checkered"] {
+  background: repeating-conic-gradient(#0f0f0b 0 25%, #f0f0f0 0 50%) 0 0 / .9rem .9rem repeat-x,
+    linear-gradient(135deg, var(--bg2), var(--bg) 50%, var(--bg2)); }
