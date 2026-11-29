@@ -136,3 +136,10 @@ body[data-state="waiting"] .bug .live::before { background: var(--dim); }
 .pop[data-kind="tow"] .pop-tag { color: #f2c14e; }
 .pop[data-kind="weather"] .pop-tag { color: #6fb1ff; }
 .pop-detail:empty { display: none; }
+
+/* A team's driver change: the row shows the new driver, tinted blue, for 20 s (steady, not blinking: the tower is
+   redrawn twice a second, which would restart a blink every time). */
+.row.swap { background: linear-gradient(90deg, rgba(47, 125, 225, .45), rgba(47, 125, 225, .12));
+  box-shadow: inset .18rem 0 0 #6fb1ff; }
+.row.me.swap { background: var(--silver); }
+.pop[data-kind="swap"] .pop-tag { color: #6fb1ff; }

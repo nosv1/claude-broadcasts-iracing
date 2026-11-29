@@ -31,6 +31,7 @@ class Driver:
     class_color: str
     irating: int
     est_lap: float
+    person: str = ""  # the human at the wheel ("N. Osbaldeston"); differs from `short` in team races
 
 
 @dataclass(frozen=True, slots=True)
@@ -126,10 +127,8 @@ def _driver(entry: Mapping[str, object], *, team_race: bool) -> Driver | None:
     if not 0 <= idx < 64:
         return None
     team = str(entry.get("TeamName") or "").strip()
-    if team_race and team:
-        short, surname = team, team
-    else:
-        short, surname = _names(str(entry.get("UserName", "")))
+    person, person_surname = _names(str(entry.get("UserName", "")))
+    short, surname = (team, team) if team_race and team else (person, person_surname)
     est = entry.get("CarClassEstLapTime")
     return Driver(
         idx=idx,
@@ -140,6 +139,7 @@ def _driver(entry: Mapping[str, object], *, team_race: bool) -> Driver | None:
         class_color=_color(entry.get("CarClassColor", "")),
         irating=max(_int_field(entry, "IRating", 0), 1),
         est_lap=float(est) if isinstance(est, int | float) and est > 0 else DEFAULT_LAP_SECONDS,
+        person=person,
     )
 
 

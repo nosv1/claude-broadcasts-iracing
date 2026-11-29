@@ -7,11 +7,11 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from broadcast.detectors import BattleWatch, ClosingWatch, FastestLapWatch, FlagWatch, PitWatch
-from broadcast.marks import MarkWatch
+from broadcast.marks import MarkWatch, SwapWatch
 from broadcast.popups import Popup, PopupQueue
 from broadcast.standings import Field, build_field
 from broadcast.telemetry import STATE_RACING, SURFACE_IN_PIT_STALL, Car
-from broadcast.tower import build_tower
+from broadcast.tower import Highlights, build_tower
 from broadcast.weather import WeatherWatch
 
 if TYPE_CHECKING:
@@ -45,6 +45,7 @@ class Engine:
         self._pits = PitWatch()
         self._flags = FlagWatch()
         self._marks = MarkWatch()
+        self._swaps = SwapWatch()
         self._weather = WeatherWatch()
         self._queue = PopupQueue()
         self._grid: dict[int, int] = {}
@@ -67,7 +68,9 @@ class Engine:
             self._queue.push(popup)
         popup_json = self._queue.update(frame.session_time)
         if frame.session_time - self._tower_at >= TOWER_EVERY_S and field.my_class():
-            self._tower = build_tower(field, self._grid, self._battles.fights, self._marks.marks)
+            highlights = Highlights(fights=self._battles.fights, marks=self._marks.marks,
+                                    swaps=self._swaps.recent(frame.session_time))
+            self._tower = build_tower(field, self._grid, highlights)
             self._tower_at = frame.session_time
         return {"v": PROTOCOL, "status": "live", "tower": self._tower, "popup": popup_json}
 
@@ -79,6 +82,7 @@ class Engine:
         found += self._pits.update(field)
         found += self._flags.update(field, self._grid)
         found += self._marks.update(field)
+        found += self._swaps.update(field)
         found += self._weather.update(field)
         return found
 

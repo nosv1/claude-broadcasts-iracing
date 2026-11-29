@@ -5,7 +5,7 @@
 
 /**
  * @typedef {{kind: "car", pos: string, name: string, gap: string, delta: number, me: boolean, fight: boolean,
- *   pit: boolean, ir: boolean, mark: string | null, wet: boolean}} CarRow
+ *   pit: boolean, ir: boolean, mark: string | null, wet: boolean, swap: boolean}} CarRow
  * @typedef {{kind: "gap", text: string}} SkipRow
  * @typedef {{name: string, color: string, leader: string, gap: string}} ClassRow
  * @typedef {{header: string, label: string, rows: (CarRow | SkipRow)[], classes: ClassRow[], foot: string,
@@ -70,7 +70,8 @@
       return null;
     }
     return { kind: "car", pos, name, gap, delta: raw.delta, me: raw.me === true, fight: raw.fight === true,
-      pit: raw.pit === true, ir: raw.ir === true, mark: readMark(raw), wet: raw.wet === true };
+      pit: raw.pit === true, ir: raw.ir === true, mark: readMark(raw), wet: raw.wet === true,
+      swap: raw.swap === true };
   }
 
   /** A driver's mark (black, slow, repair, tow, dq), or null; anything else is ignored rather than drawn.
@@ -185,7 +186,8 @@
 
   /** @param {CarRow} row @returns {HTMLElement} */
   function carRow(row) {
-    const flags = [row.me ? "me" : "", row.fight ? "fight" : "", row.ir ? "ir" : ""].filter(Boolean).join(" ");
+    const flags = [row.me ? "me" : "", row.fight ? "fight" : "", row.ir ? "ir" : "", row.swap ? "swap" : ""]
+      .filter(Boolean).join(" ");
     const e = el("div", "row" + (flags ? " " + flags : ""));
     const [delta, deltaCls] = deltaParts(row.delta);
     const name = el("span", "n", row.name);
@@ -321,7 +323,8 @@
 
   /** @param {Partial<CarRow> & {pos: string, name: string, gap: string}} fields @returns {CarRow} */
   function demoRow(fields) {
-    return { kind: "car", delta: 0, me: false, fight: false, pit: false, ir: false, mark: null, wet: false, ...fields };
+    return { kind: "car", delta: 0, me: false, fight: false, pit: false, ir: false, mark: null, wet: false, swap: false,
+      ...fields };
   }
 
   /** @param {string} style @returns {State} */
@@ -329,7 +332,7 @@
     /** @type {(CarRow | SkipRow)[]} */
     const rows = [
       demoRow({ pos: "1", name: "M. Okafor", gap: "Leader" }),
-      demoRow({ pos: "2", name: "J. Lindqvist", gap: "+1.3" }),
+      demoRow({ pos: "2", name: "J. Lindqvist", gap: "+1.3", swap: true }),
       demoRow({ pos: "3", name: "A. Ferreira", gap: "+0.5", delta: 1 }),
       { kind: "gap", text: "+14.2" },
       demoRow({ pos: "9", name: "T. Nakamura", gap: "+2.2", delta: -1, ir: true }),

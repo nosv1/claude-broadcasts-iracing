@@ -1,7 +1,9 @@
 """Weather for the tower footer, and popups when it changes enough to matter: rain starting or stopping, a wet race
-declared, the track getting wetter or drying by two steps or more (held 30 s, so a passing shower doesn't flicker).
+declared, the track getting wetter or drying by two steps or more (held 30 s, so a passing shower doesn't flicker),
+and the track temperature moving 3°C (about 5°F) from the last one shown.
 """
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from broadcast.popups import Popup
@@ -16,6 +18,7 @@ RAIN_ON = 0.05
 RAIN_OFF = 0.01
 LEVEL_STEP = 2
 LEVEL_HOLD_S = 30.0
+TEMP_STEP_C = 3.0
 
 
 def temperature(celsius: float, *, metric: bool) -> str:
@@ -46,6 +49,7 @@ class WeatherWatch:
         self._declared: bool | None = None
         self._level: int | None = None
         self._pending_since: float | None = None
+        self._temp_c: float | None = None  # the track temperature last shown
 
     def update(self, field: Field) -> list[Popup]:
         """Popups for rain, a wet declaration, and a lasting change in wetness."""
@@ -62,6 +66,7 @@ class WeatherWatch:
             out.append(_popup(field, ("WET RACE", "Track declared wet"), 70))
         self._declared = weather.declared_wet
         out += self._level_change(field, weather.wetness, now)
+        out += self._temp_change(field)
         return out
 
     def _level_change(self, field: Field, level: int, now: float) -> list[Popup]:
@@ -78,6 +83,25 @@ class WeatherWatch:
         self._level, self._pending_since = level, None
         words = ("TRACK GETTING WETTER", WETNESS[level] or "Wetter") if wetter else ("TRACK DRYING", WETNESS[level] or "Drier")
         return [_popup(field, words, 50)]
+
+    def _temp_change(self, field: Field) -> list[Popup]:
+        weather = field.frame.weather
+        if self._temp_c is None or not -40 <= weather.track_c <= 90:
+            self._temp_c = weather.track_c if -40 <= weather.track_c <= 90 else self._temp_c
+            return []
+        delta = weather.track_c - self._temp_c
+        if abs(delta) < TEMP_STEP_C:
+            return []
+        self._temp_c = weather.track_c
+        title = f"Track {temperature(weather.track_c, metric=weather.metric)}"
+        popup = _popup(field, ("TRACK TEMP", title), 30)
+        return [replace(popup, detail=f"{_temp_delta(delta, metric=weather.metric)} · {weather_text(weather)}")]
+
+
+def _temp_delta(delta_c: float, *, metric: bool) -> str:
+    """+3°C, or -5°F."""
+    shown = delta_c if metric else delta_c * 9 / 5
+    return f"{shown:+.0f}°{'C' if metric else 'F'}"
 
 
 def _popup(field: Field, words: tuple[str, str], priority: int) -> Popup:

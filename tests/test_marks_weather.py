@@ -1,12 +1,14 @@
 """Driver marks (black, slowdown, meatball, tow), weather, the reconnect hold, dropouts, the grid, team names."""
 
+from dataclasses import replace
+
 from broadcast.detectors import PitWatch
 from broadcast.engine import OFFLINE, Engine
-from broadcast.marks import MarkWatch
+from broadcast.marks import MarkWatch, SwapWatch
 from broadcast.run import HOLD_S, held
-from broadcast.session import parse_session_yaml, session_from_dict
+from broadcast.session import SessionInfo, parse_session_yaml, session_from_dict
 from broadcast.telemetry import CAR_BLACK, CAR_FURLED, CAR_REPAIR, frame_from_vars
-from broadcast.tower import build_tower
+from broadcast.tower import Highlights, build_tower
 from broadcast.weather import WeatherWatch, temperature, weather_text
 from tests.factory import car, field_of, make_info, make_vars
 
@@ -18,7 +20,7 @@ def test_black_flag_on_the_player() -> None:
     found = watch.update(field)
     assert [p.kind for p in found] == ["black"]
     assert found[0].priority == 85
-    tower = build_tower(field, {}, frozenset(), watch.marks)
+    tower = build_tower(field, {}, Highlights(marks=watch.marks))
     rows = tower["rows"]
     assert isinstance(rows, list)
     assert rows[0]["gap"] == "BLACK"
@@ -69,7 +71,7 @@ def test_player_tow_shows_the_countdown() -> None:
     field = field_of({0: car(3.5, surface=1, pit=True), 1: car(3.4)}, info, PlayerCarTowTime=45.0)
     found = watch.update(field)
     assert found[0].detail == "P1 · tow 0:45"
-    rows = build_tower(field, {}, frozenset(), watch.marks)["rows"]
+    rows = build_tower(field, {}, Highlights(marks=watch.marks))["rows"]
     assert isinstance(rows, list)
     assert rows[0]["gap"] == "TOW 0:45"
 
@@ -144,8 +146,8 @@ def test_grid_from_qualifying_and_none_when_joining_late() -> None:
 
 
 def test_endurance_clock_shows_hours() -> None:
-    tower = build_tower(field_of({0: car(3.5), 1: car(3.4)}, make_info(2), SessionTimeRemain=19810.0), {},
-                        frozenset(), {})
+    field = field_of({0: car(3.5), 1: car(3.4)}, make_info(2), SessionTimeRemain=19810.0)
+    tower = build_tower(field, {}, Highlights())
     assert tower["header"] == "Lap 3 · 5:30:10 left"
 
 
@@ -201,3 +203,38 @@ def test_a_tow_does_not_jump_the_car_up_the_order() -> None:
     rows = tower["rows"]
     assert isinstance(rows, list)
     assert [r["name"] for r in rows] == ["D. Name0", "D. Name1", "D. Name2"]  # still last, not P1
+
+
+def team_info(people: dict[int, str]) -> SessionInfo:
+    """A two-car team race; `people` is who is driving each car."""
+    base = make_info(2)
+    drivers = {i: replace(d, short=f"Team {i}", surname=f"Team {i}", person=people[i]) for i, d in base.drivers.items()}
+    return replace(base, team_race=True, drivers=drivers)
+
+
+def test_driver_change_popup_and_row() -> None:
+    watch = SwapWatch()
+    cars = {0: car(3.5), 1: car(3.4)}
+    assert watch.update(field_of(cars, team_info({0: "A. One", 1: "B. Two"}), SessionTime=100.0)) == []
+    field = field_of(cars, team_info({0: "A. One", 1: "C. Three"}), SessionTime=101.0)
+    found = watch.update(field)
+    assert [p.tag for p in found] == ["DRIVER CHANGE"]
+    assert found[0].detail == "P2 · B. Two hands over to C. Three"
+    assert watch.recent(110.0) == frozenset({1})
+    assert watch.recent(130.0) == frozenset()
+    rows = build_tower(field, {}, Highlights(swaps=watch.recent(110.0)))["rows"]
+    assert isinstance(rows, list)
+    assert rows[1]["name"] == "C. Three"
+    assert rows[1]["swap"] is True
+    assert rows[0]["name"] == "Team 0"
+
+
+def test_track_temperature_popup() -> None:
+    info = make_info(2)
+    watch = WeatherWatch()
+    cars = {0: car(3.5), 1: car(3.4)}
+    tags = []
+    for t, temp in ((0, 25.0), (1, 27.0), (2, 28.4), (3, 29.0)):
+        found = watch.update(field_of(cars, info, SessionTime=100.0 + t, TrackTempCrew=temp))
+        tags += [(p.title, p.detail) for p in found]
+    assert tags == [("Track 28°C", "+3°C · Dry · track 28°C")]

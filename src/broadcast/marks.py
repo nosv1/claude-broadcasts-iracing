@@ -130,3 +130,50 @@ class MarkWatch:
         return Popup(key=f"mark:{row.car.idx}:{mark}", kind=mark.lower(), priority=mine_priority if mine else other_priority,
                      tag=tag, title=name, detail=f"P{row.pos} · {meaning}", line=f"{name}, {tag.lower()}.",
                      created=now, max_wait=15.0)
+
+
+SWAP_SHOWN_S = 20.0
+
+
+class SwapWatch:
+    """Driver changes in team races: iRacing updates a car's driver name in the session info at the swap. The row
+    shows the new driver, highlighted, for SWAP_SHOWN_S; a popup goes out for Chris's team, cars near him, and the
+    top 3. Only during the race: practice swaps aren't news."""
+
+    def __init__(self) -> None:
+        self._people: dict[int, str] = {}  # CarIdx -> the driver last seen in that car
+        self._swapped_at: dict[int, float] = {}
+
+    def recent(self, now: float) -> frozenset[int]:
+        """Cars whose driver changed within the last SWAP_SHOWN_S."""
+        return frozenset(idx for idx, at in self._swapped_at.items() if 0 <= now - at <= SWAP_SHOWN_S)
+
+    def update(self, field: Field) -> list[Popup]:
+        """Compare each car's driver with the last one seen."""
+        if not field.info.team_race:
+            return []
+        out: list[Popup] = []
+        for group in field.classes.values():
+            for row in group:
+                person = row.driver.person
+                before = self._people.get(row.car.idx)
+                self._people[row.car.idx] = person
+                if not field.race or not before or not person or before == person:
+                    continue
+                self._swapped_at[row.car.idx] = field.frame.session_time
+                popup = self._popup(field, row, before)
+                if popup is not None:
+                    out.append(popup)
+        return out
+
+    def _popup(self, field: Field, row: Standing, before: str) -> Popup | None:
+        me = field.me
+        mine = me is not None and row.car.idx == me.car.idx
+        near = me is not None and me.driver.class_id == row.driver.class_id and abs(me.pos - row.pos) <= 3
+        if not (mine or near or row.pos <= 3):
+            return None
+        team, now = row.driver.short, row.driver.person
+        return Popup(key=f"swap:{row.car.idx}", kind="swap", priority=70 if mine else 45, tag="DRIVER CHANGE",
+                     title=team, detail=f"P{row.pos} · {before} hands over to {now}",
+                     line=f"Driver change for {team}: {now} takes over.", created=field.frame.session_time,
+                     max_wait=20.0)
