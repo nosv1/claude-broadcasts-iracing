@@ -15,6 +15,10 @@ Newest first. Update at sign-off, commit as Claude.
   source needs (suggested 1080p to save GPU).
 - **Rule from Chris: never screenshot his desktop** (I did once while debugging the mirror; deleted it; saved to
   memory). Headless renders of the overlay page are fine.
+- **Waiting state:** while the overlay runs with no iRacing data (sim loading, menus) the page shows the Mo v0 bug
+  alone with a grey dot; red dot + tower once data flows; nothing at all when the overlay is off.
+- **iRacing window:** my "bigger window" idea (2560x1440 in rendererDX11Oculus.ini) threw off SteadyXR's framing;
+  reverted to maximized 1902x991 (backup: `rendererDX11Oculus.ini.bak-before-revert`). Don't suggest it again.
 - **Open:** a YouTube test stream (Private) for the serif under compression; which popups go radio once Soma posts;
   tune popup thresholds after a real race on stream.
 
