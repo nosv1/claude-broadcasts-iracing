@@ -2,6 +2,7 @@
 
 import argparse
 import asyncio
+import errno
 import logging
 import sys
 from logging.handlers import RotatingFileHandler
@@ -23,6 +24,7 @@ logger = logging.getLogger("broadcast")
 LOG_BYTES = 1_000_000
 LOG_BACKUPS = 2
 GOODBYE_S = 0.3
+PORT_IN_USE_WINDOWS = 10048  # WSAEADDRINUSE: Windows reports this, not errno.EADDRINUSE
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -106,6 +108,14 @@ async def _run(args: argparse.Namespace) -> int:
     raise ValueError(f"unknown command {args.command!r}")
 
 
+def _explain(err: Exception, port: int) -> str:
+    """The error in words; a busy port almost always means the overlay is already running."""
+    if isinstance(err, OSError) and err.errno in {errno.EADDRINUSE, PORT_IN_USE_WINDOWS}:
+        return (f"port {port} is taken, so the overlay is probably already running (the Stream Deck key, or another "
+                "terminal). Stop it with the key or `uv run broadcast toggle`, then try again.")
+    return str(err)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run a command; returns the process exit code."""
     args = _parser().parse_args(argv)
@@ -116,7 +126,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         logger.info("stopped")
         return 0
     except (OSError, ValueError) as err:
-        logger.error("%s", err)  # noqa: TRY400 (a one-line reason; no traceback for a bad folder or a busy port)
+        logger.error("%s", _explain(err, args.port))  # noqa: TRY400 (a one-line reason; no traceback needed)
         if args.command != "replay":
             cue(FAILED, wait=True)  # the Stream Deck press didn't take: say so in the headset
         return 1

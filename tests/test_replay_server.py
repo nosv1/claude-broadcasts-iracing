@@ -113,3 +113,10 @@ def test_cue_refuses_bad_notes() -> None:
         cue(())
     with pytest.raises(ValueError, match="range"):
         cue(((20, 100),))
+
+
+def test_busy_port_is_explained() -> None:
+    from broadcast.cli import _explain  # noqa: PLC0415 (one private helper, tested on its own)
+
+    assert "already running" in _explain(OSError(10048, "in use"), 8765)
+    assert _explain(ValueError("bad folder"), 8765) == "bad folder"
