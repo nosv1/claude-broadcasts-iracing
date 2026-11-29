@@ -1,0 +1,51 @@
+# Ideas
+
+Brainstorm for the stream overlay, 2026-11-29. Nothing is decided until Chris picks it. Mode: **just build it**
+(Claude writes the code; Chris steers the design).
+
+## Setup
+
+- **Feed:** iRacing's sim output → StreamXR → OBS. Quest 3 audio goes to OBS too.
+- **Stream:** 1920×1080 at 60 fps, to YouTube.
+- **Overlay:** an OBS browser source, 1920×1080, transparent, on top of the StreamXR feed. Only viewers see it.
+- **Open:** what StreamXR outputs (one eye? stabilized? cropped to 16:9?). That sets how much screen edge is safe.
+
+## Plan
+
+Python reads iRacing telemetry → websocket → a plain HTML page in OBS. Under
+[CODING.md](https://github.com/nosv1/nosv1/blob/main/CODING.md) from the first commit.
+
+**Boundary with Soma:** this repo has its own small telemetry reader (Claude's). Soma stays Chris's. Later, Soma
+can post its calls to the overlay with one small call Chris writes on the Soma side, so neither repo depends on
+the other. Soma's spoken calls already reach the stream through the Quest audio; a popup can match each call.
+
+## Standings: TV-style timing tower
+
+- Position, name, interval to the car ahead (or gap to the leader), pit stop count.
+- Chris's row highlighted; arrows for positions gained or lost.
+- Optional: iRating per driver, and a live iRating change estimate for Chris.
+- Multiclass: class color and position in class.
+
+## Popups (lower third, one at a time)
+
+- **Catching:** "Chris catching P6 Smith, 0.4 s/lap, about 3 laps to close."
+- **Under pressure:** the car behind is closing.
+- **Battle:** any pair within 1 s for 2+ laps, anywhere on the field. "Fight for P4: Smith vs Jones, 0.3 s."
+- **Position change:** "+2 on lap 1, P9 → P7"; an end-of-lap-1 recap, grid vs now.
+- **Pit stops:** "Jones pits, rejoins P11 (stopped 32.4 s)."
+- **Fastest lap / personal best:** purple flash.
+- **Flags:** yellow ahead, white flag / final lap, checkered with finish and iRating change.
+- **Off-track or slow car ahead** (telemetry reports track surface per car).
+
+## Ground rules
+
+- A popup queue with priorities and a minimum time between popups. Never spammy.
+- Hysteresis on every threshold (no battle flicker at 0.99 / 1.01 s).
+- Graphics stay at the edges; the center of the VR view is the action.
+- Light on the GPU: VR, encoding and the browser source share one card. No constant animations; redraw only
+  when the data changes.
+- **Fuel/strategy off by default:** opponents can watch the stream.
+
+## Dev loop
+
+The cloud can't run iRacing. Build against a recorded session played back into the overlay; test live on the PC.
