@@ -163,12 +163,13 @@ body[data-state="waiting"] .bug .live::before { background: var(--dim); }
 .row .g { text-transform: uppercase; }
 
 /* Track flags change the tower (no popups, Chris 11-29): a thick strip across its top in the flag's colour, and the
-   label beside the header names it. A caution also turns the header yellow. Solid colours, no animation. */
+   label beside the header names it (a caution as a yellow chip). Solid colours, no animation. */
 .tower[data-flag="green"] .thead small { color: #4cc56a; }
 .tower[data-flag="yellow"] .thead small { color: #f2c14e; }
 .tower[data-flag="white"] .thead small, .tower[data-flag="checkered"] .thead small { color: #f0f0f0; }
-.tower[data-flag="caution"] .thead { background: #f2c14e; }
-.tower[data-flag="caution"] .thead span, .tower[data-flag="caution"] .thead small { color: #0f0f0b; }
+/* A caution outranks a local yellow: its label is a solid yellow chip (the rows' chip style), not a yellow header. */
+.tower[data-flag="caution"] .thead small { color: #0f0f0b; background: #f2c14e; padding: .12rem .35rem;
+  border-radius: .2rem; font-weight: 800; }
 /* Blue flag: a car about to be lapped (or passed by a faster class). */
 .row .g.mk-blue { background: #2f7de1; color: #fff; }
 
