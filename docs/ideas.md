@@ -49,3 +49,16 @@ the other. Soma's spoken calls already reach the stream through the Quest audio;
 ## Dev loop
 
 The cloud can't run iRacing. Build against a recorded session played back into the overlay; test live on the PC.
+
+## Branding (11-29)
+
+Mockups: [mockups/broadcast-looks.html](mockups/broadcast-looks.html) (open in a browser; the published copy is a private
+Claude artifact). Six looks: Mo v0, Mo v0 Radio, Pit Wall, Soma Radio, Livery, Night Stint.
+
+- **Leaning: Mo v0 Radio.** Chris's channel brand (Mo v0, @MoShotsYT): the M/c monogram, silver on olive charcoal,
+  a high-contrast serif (Bodoni Moda) for positions and titles, Manrope for numbers and words. Popups in the Soma
+  Radio format: SOMA + waveform, the spoken line, the moment named underneath. He also liked plain Soma Radio.
+- **Colors are eyeballed** from a screenshot (panel ≈ #28281f → #141410, silver ≈ #f6f5f0 → #9e9d95). Real hex
+  values, the gradient, and a full-size logo file are his to send.
+- **Risks:** thin serif strokes may blur under YouTube 1080p compression (test-record); radio lines are long, so
+  maybe only big moments (catching, fastest lap, final lap) get radio popups and the rest stay short.
