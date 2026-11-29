@@ -129,3 +129,14 @@ def test_fastest_lap_waits_for_lap_three() -> None:
     found = watch.update(field_of({0: car(4.1, best=90.5), 1: car(4.0, best=93.0)}, info))
     assert [p.kind for p in found] == ["fastest"]
     assert found[0].priority == 70
+
+
+def test_far_cars_pit_without_a_popup() -> None:
+    info = make_info(12)
+    watch = PitWatch()
+    found = []
+    for step, pit in enumerate((False, True, True, False)):
+        cars = {i: car(5.0 - i * 0.05) for i in range(12)}
+        cars[11] = car(5.0 - 11 * 0.05 + step * 0.001, pit=pit)
+        found += watch.update(field_of(cars, info, SessionTime=100.0 + step))
+    assert found == []  # P12, far from the player (P1) and outside the top 3

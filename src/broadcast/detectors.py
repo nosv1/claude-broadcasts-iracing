@@ -288,16 +288,21 @@ class PitWatch:
             return None
         return self._popup(field, row, (field.frame.session_time - entered, self._stopped.pop(idx, 0.0)))
 
-    def _popup(self, field: Field, row: Standing, times: tuple[float, float]) -> Popup:
+    def _popup(self, field: Field, row: Standing, times: tuple[float, float]) -> Popup | None:
+        """Only for the player, cars within 3 places, and the top 3: in a pit window every other car pits too (a
+        popup every 9 s for ten minutes at Sebring, 11-29); the tower shows PIT for the rest."""
         lane, stopped = times
         mine = field.me is not None and row.car.idx == field.me.car.idx
+        if not (mine or _near_me(field, row, 3) or row.pos <= 3):
+            self._tire_in.pop(row.car.idx, None)
+            return None
         how = f"stopped {stopped:.1f} s" if stopped >= 1.0 else f"{lane:.1f} s in the lane"
         wet = field.info.wet_tires
         was_wet, now_wet = self._tire_in.pop(row.car.idx, -1) in wet, row.car.tire in wet
         if wet and was_wet != now_wet:
             how += " · on wets" if now_wet else " · on slicks"
         return Popup(key=f"pit:{row.car.idx}", kind="pit",
-                     priority=70 if mine else (45 if _near_me(field, row, 3) else 30),
+                     priority=70 if mine else 45,
                      tag="PIT STOP", title=f"{row.driver.surname} pits", detail=f"Rejoins P{row.pos} · {how}",
                      line=f"{row.driver.surname} pits, out in P{row.pos}.", created=field.frame.session_time,
                      max_wait=20.0)

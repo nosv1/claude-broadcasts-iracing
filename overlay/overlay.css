@@ -150,3 +150,6 @@ body[data-state="waiting"] .bug .live::before { background: var(--dim); }
 .row .p { color: transparent; -webkit-text-stroke: .06rem #f0f0f0; paint-order: stroke fill; }
 .row.fight .p { color: transparent; -webkit-text-stroke-color: var(--fight); }
 .row.me .p { color: transparent; -webkit-text-stroke-color: var(--ink); }
+
+/* One line, always: long team names wrapped a battle title onto two lines of big serif (Sebring, 11-29). */
+.pop-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
