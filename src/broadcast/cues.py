@@ -21,18 +21,18 @@ MAX_NOTES = 8
 
 
 def _play(notes: Notes) -> None:
-    if sys.platform != "win32":
-        return
-    import winsound  # noqa: PLC0415 (Windows-only module, imported only on Windows)
+    # Inside a platform block (not after an early return) so mypy on Linux, as in CI, skips it without complaint.
+    if sys.platform == "win32":
+        import winsound  # noqa: PLC0415 (Windows-only module, imported only on Windows)
 
-    try:
-        for freq, ms in notes[:MAX_NOTES]:
-            if freq == 0:
-                time.sleep(ms / 1000)
-            else:
-                winsound.Beep(freq, ms)
-    except RuntimeError as err:  # no sound device: the cue is a nicety, the overlay carries on
-        logger.warning("sound cue failed: %s", err)
+        try:
+            for freq, ms in notes[:MAX_NOTES]:
+                if freq == 0:
+                    time.sleep(ms / 1000)
+                else:
+                    winsound.Beep(freq, ms)
+        except RuntimeError as err:  # no sound device: the cue is a nicety, the overlay carries on
+            logger.warning("sound cue failed: %s", err)
 
 
 def cue(notes: Notes, *, wait: bool = False) -> None:

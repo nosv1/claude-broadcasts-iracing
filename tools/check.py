@@ -17,6 +17,7 @@ TIMEOUT_S = 600
 STEPS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("ruff", ("ruff", "check", "src", "tests", "tools")),
     ("mypy", ("mypy",)),
+    ("mypy as linux (CI)", ("mypy", "--platform", "linux")),
     ("pytest", ("pytest", "-q")),
     ("eslint", ("npx", "--no-install", "eslint", "--max-warnings", "0", ".")),
     ("tsc", ("npx", "--no-install", "tsc", "-p", "tsconfig.json")),
