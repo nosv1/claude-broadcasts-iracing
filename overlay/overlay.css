@@ -2,15 +2,17 @@
    Light on the GPU: nothing animates at rest; only a popup's entrance and exit, and the radio waveform while a
    radio popup is up. Colors sampled from the logo file (mo silver on gradient.png, 11-29): olive-charcoal band
    #0f0f0b / #303023, neutral silver #acacac -> #f0f0f0 left to right. */
+/* No transparency anywhere (Chris, 11-29): every panel, line and tint is a solid colour, since see-through panels over
+   moving video smear on YouTube. Only the page's empty background is transparent (that's the video around the panels). */
 :root {
   font-size: 19.2px;
   --safe-x: 1.6rem;
   --safe-y: 2.2rem;
-  --bg: rgba(48, 48, 35, .92);
-  --bg2: rgba(15, 15, 11, .92);
+  --bg: #303023;
+  --bg2: #0f0f0b;
   --txt: #ececec;
   --dim: #9a998f;
-  --line: rgba(236, 235, 229, .12);
+  --line: #3a3a32;
   --silver: linear-gradient(90deg, #acacac 0%, #e1e1e1 70%, #f0f0f0 100%);
   --ink: #0f0f0b;
   --fight: #e07a6e;
@@ -38,7 +40,7 @@ body[data-state="waiting"] .tower, body[data-state="waiting"] .pop { opacity: 0;
   padding: .35rem 1.1rem .35rem .35rem; border-radius: .45rem; }
 /* The logo is a square with letters to its edges, so it stays square (a circle would clip the M and the o). */
 .bug .mono { width: 2.6rem; height: 2.6rem; border-radius: .25rem; background: url("assets/monogram.png") center / cover;
-  box-shadow: 0 0 0 .06rem rgba(240, 240, 240, .3); }
+  box-shadow: 0 0 0 .06rem #5a5a52; }
 .bug .ch { font: 700 1.15rem var(--f-title); }
 .bug .live { display: flex; align-items: center; gap: .35rem; font-size: .62rem; font-weight: 700; letter-spacing: .22em;
   color: var(--dim); }
@@ -48,7 +50,7 @@ body[data-state="waiting"] .bug .live::before { background: var(--dim); }
 
 /* Timing tower, top left. */
 .tower { position: absolute; left: var(--safe-x); top: var(--safe-y); width: 16.5rem; border-top: .12rem solid;
-  border-image: linear-gradient(90deg, #f4f3ee, rgba(244, 243, 238, .15)) 1; }
+  border-image: linear-gradient(90deg, #f4f3ee, #3a3a32) 1; }
 .tower:empty { display: none; }
 .thead { display: flex; justify-content: space-between; align-items: baseline; padding: .55rem; }
 .thead span { font: 700 1.1rem var(--f-title); }
@@ -73,7 +75,7 @@ body[data-state="waiting"] .bug .live::before { background: var(--dim); }
   font-size: .55rem; font-weight: 800; letter-spacing: .12em; color: var(--ink); background: #c9c8c0; border-radius: .2rem; }
 .skip { display: flex; justify-content: flex-end; align-items: center; height: 1.15rem; padding: 0 2.65rem 0 .55rem;
   font-size: .68rem; font-weight: 600; letter-spacing: .06em; color: var(--dim); border-top: 1px solid var(--line);
-  background: rgba(0, 0, 0, .22); }
+  background: #141410; }
 .cls { display: grid; grid-template-columns: .3rem 3.4rem 1fr auto; align-items: center; gap: .5rem; height: 1.6rem;
   padding: 0 .55rem 0 0; font-size: .78rem; white-space: nowrap; border-top: 1px solid var(--line); }
 .cls i { align-self: stretch; }
@@ -88,7 +90,7 @@ body[data-state="waiting"] .bug .live::before { background: var(--dim); }
 /* Popup, lower left: one at a time. */
 .pop { position: absolute; left: var(--safe-x); bottom: 4.2rem; display: flex; flex-direction: column; gap: .3rem;
   max-width: 40rem; padding: .9rem 1.6rem 1rem; border-top: .12rem solid;
-  border-image: linear-gradient(90deg, #f4f3ee, rgba(244, 243, 238, 0)) 1; }
+  border-image: linear-gradient(90deg, #f4f3ee, #3a3a32) 1; }
 .pop-tag { display: flex; align-items: center; gap: .6rem; font-size: .72rem; font-weight: 700; letter-spacing: .24em;
   color: var(--dim); }
 .pop-title { font: 700 2.1rem/1.15 var(--f-title); padding-block: .15rem; background: var(--silver);
@@ -122,7 +124,7 @@ body[data-state="waiting"] .bug .live::before { background: var(--dim); }
 
 /* Driver marks in the gap column, and wet tyres beside the name. */
 .row .g.mk { font-size: .7rem; font-weight: 800; letter-spacing: .08em; padding: .1rem .35rem; border-radius: .2rem; }
-.row .g.mk-black { background: #000; color: #fff; box-shadow: 0 0 0 1px rgba(255, 255, 255, .35); }
+.row .g.mk-black { background: #000; color: #fff; box-shadow: 0 0 0 1px #6b6b6b; }
 .row .g.mk-slow { background: #000; color: #f2994a; }
 .row .g.mk-repair { background: #000; color: #fff; }
 .row .g.mk-repair::before { content: ""; display: inline-block; width: .5rem; height: .5rem; margin-right: .3rem;
@@ -139,14 +141,14 @@ body[data-state="waiting"] .bug .live::before { background: var(--dim); }
 
 /* A team's driver change: the row shows the new driver, tinted blue, for 20 s (steady, not blinking: the tower is
    redrawn twice a second, which would restart a blink every time). */
-.row.swap { background: linear-gradient(90deg, rgba(47, 125, 225, .45), rgba(47, 125, 225, .12));
+.row.swap { background: linear-gradient(90deg, #294d75, #262f34);
   box-shadow: inset .18rem 0 0 #6fb1ff; }
 .row.me.swap { background: var(--silver); }
 .pop[data-kind="swap"] .pop-tag { color: #6fb1ff; }
 
 /* Chris, 11-29: the tower is solid (see-through panels over moving video smear on YouTube). Hollow outlined position
    numbers were tried and dropped the same day; they stay solid. */
-.tower { background: linear-gradient(135deg, #0f0f0b, #303023 50%, #0f0f0b); }
+
 
 /* One line, always: long team names wrapped a battle title onto two lines of big serif (Sebring, 11-29). */
 .pop-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -154,8 +156,6 @@ body[data-state="waiting"] .bug .live::before { background: var(--dim); }
 /* Chris, 11-29 (later): positions sat low beside the names: Playfair and Manrope carry different internal spacing,
    so centring their boxes doesn't line up the text. Align the text baselines, then centre that line in the row. */
 .row, .cls { align-items: baseline; align-content: center; }
-/* The LIVE card is solid too. */
-.bug { background: linear-gradient(135deg, #0f0f0b, #303023 50%, #0f0f0b); }
 /* One capitalisation rule: labels and status words in caps (INTERVAL, LEADER, PIT, the footer), names as they are,
    the header in title case. */
 .tfoot { text-transform: uppercase; font-size: .68rem; letter-spacing: .12em; }
