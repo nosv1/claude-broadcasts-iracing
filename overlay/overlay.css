@@ -143,3 +143,10 @@ body[data-state="waiting"] .bug .live::before { background: var(--dim); }
   box-shadow: inset .18rem 0 0 #6fb1ff; }
 .row.me.swap { background: var(--silver); }
 .pop[data-kind="swap"] .pop-tag { color: #6fb1ff; }
+
+/* Chris, 11-29: the tower is solid (see-through panels over moving video smear on YouTube), and position numbers are
+   hollow with a white outline. Battles outline red; his own row outlines dark, since white vanishes on silver. */
+.tower { background: linear-gradient(135deg, #0f0f0b, #303023 50%, #0f0f0b); }
+.row .p { color: transparent; -webkit-text-stroke: .06rem #f0f0f0; paint-order: stroke fill; }
+.row.fight .p { color: transparent; -webkit-text-stroke-color: var(--fight); }
+.row.me .p { color: transparent; -webkit-text-stroke-color: var(--ink); }
