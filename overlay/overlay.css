@@ -1,17 +1,18 @@
 /* Mo v0 overlay for a 1920x1080 OBS browser source. 1rem = 19.2px, so sizes match the mockups' cqw values.
    Light on the GPU: nothing animates at rest; only a popup's entrance and exit, and the radio waveform while a
-   radio popup is up. Colors are eyeballed from the channel banner until the real values arrive (open item 1). */
+   radio popup is up. Colors sampled from the logo file (mo silver on gradient.png, 11-29): olive-charcoal band
+   #0f0f0b / #303023, neutral silver #acacac -> #f0f0f0 left to right. */
 :root {
   font-size: 19.2px;
   --safe-x: 1.6rem;
   --safe-y: 2.2rem;
-  --bg: rgba(40, 40, 32, .92);
-  --bg2: rgba(20, 20, 16, .92);
-  --txt: #ecebe5;
+  --bg: rgba(48, 48, 35, .92);
+  --bg2: rgba(15, 15, 11, .92);
+  --txt: #ececec;
   --dim: #9a998f;
   --line: rgba(236, 235, 229, .12);
-  --silver: linear-gradient(180deg, #f6f5f0 0%, #c9c8c0 55%, #9e9d95 100%);
-  --ink: #1b1b16;
+  --silver: linear-gradient(90deg, #acacac 0%, #e1e1e1 70%, #f0f0f0 100%);
+  --ink: #0f0f0b;
   --fight: #e07a6e;
   --purple: #b98cff;
   --pit: #d8cfa8;
@@ -26,13 +27,15 @@ html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; backgro
 body { position: relative; font-family: var(--f-text); color: var(--txt); font-variant-numeric: lining-nums tabular-nums; }
 body.bg { background: radial-gradient(ellipse at 50% 45%, #6f7f8c 0%, #3b4650 45%, #14181c 100%); }
 body.offline .bug, body.offline .tower, body.offline .pop { opacity: 0; }
-.bug, .tower, .pop { transition: opacity .4s; background: linear-gradient(160deg, var(--bg), var(--bg2)); }
+/* The logo's diagonal band: dark corners, lighter olive through the middle. */
+.bug, .tower, .pop { transition: opacity .4s; background: linear-gradient(135deg, var(--bg2), var(--bg) 50%, var(--bg2)); }
 
 /* Channel bug, top right. */
 .bug { position: absolute; right: var(--safe-x); top: var(--safe-y); display: flex; align-items: center; gap: .8rem;
-  padding: .35rem 1.1rem .35rem .35rem; border-radius: 3rem; }
-.bug .mono { width: 2.6rem; height: 2.6rem; border-radius: 50%; background: url("assets/monogram.png") center / cover;
-  box-shadow: 0 0 0 .08rem rgba(236, 235, 229, .35); }
+  padding: .35rem 1.1rem .35rem .35rem; border-radius: .45rem; }
+/* The logo is a square with letters to its edges, so it stays square (a circle would clip the M and the o). */
+.bug .mono { width: 2.6rem; height: 2.6rem; border-radius: .25rem; background: url("assets/monogram.png") center / cover;
+  box-shadow: 0 0 0 .06rem rgba(240, 240, 240, .3); }
 .bug .ch { font: 700 1.15rem var(--f-title); }
 .bug .live { display: flex; align-items: center; gap: .35rem; font-size: .62rem; font-weight: 700; letter-spacing: .22em;
   color: var(--dim); }
