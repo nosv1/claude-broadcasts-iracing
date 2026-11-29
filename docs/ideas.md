@@ -62,3 +62,20 @@ Claude artifact). Six looks: Mo v0, Mo v0 Radio, Pit Wall, Soma Radio, Livery, N
   values, the gradient, and a full-size logo file are his to send.
 - **Risks:** thin serif strokes may blur under YouTube 1080p compression (test-record); radio lines are long, so
   maybe only big moments (catching, fastest lap, final lap) get radio popups and the rest stay short.
+
+## Decided (11-29, desktop session)
+
+- **Fonts:** Playfair Display (titles, positions) + Manrope (text, numbers). Claude's pick from Chris's two
+  ([mockups/font-options.html](mockups/font-options.html)): keeps a serif tie to the banner, sturdier hairlines than
+  Bodoni. Fallback if it smears on a test recording: Archivo Expanded + Archivo.
+- **Tower rows (Chris):** 11 rows of his class. Top 3, the car in the iRating break-even position, 3 ahead of him,
+  him, 3 behind. Inside the top 11 it is simply P1-P11; 11 or fewer cars shows everyone. Skipped positions get a
+  gap row with the time across the skip (MotoGP style). A thin **iR** divider sits under the break-even position.
+  Interval = gap to the car directly ahead on track. Multiclass: his class as above; each other class shows its
+  leader and that leader's gap to him. The iRating estimate is the community's reverse-engineered formula.
+- **Radio popups wait for Soma:** Soma's calls won't reach the overlay for a while, and a "SOMA" line nobody hears on
+  the stream audio would confuse viewers. The overlay's own popups use the short style; the radio style is built
+  and switches on per popup kind (`RADIO_KINDS` in `popups.py`) once Soma posts its calls.
+- **One button:** a Stream Deck "Open" action on `scripts/overlay-toggle.cmd` starts the overlay live, or stops it
+  if it is running. The OBS source stays in the scene and shows nothing while it is off.
+- **Code goes straight to main** (CLAUDE.md, 11-29); the phone session's branch was already in main.
