@@ -43,4 +43,5 @@ Check passed; new and changed code meets every rule in full. Baselines only shri
 
 - Commits authored as Claude (`--author="Claude <noreply@anthropic.com>"`), explicit paths only, never
   `git add -A` or `git add .`.
-- Where code goes (a branch for review, or straight to main): not decided yet; ask him.
+- Code and notes push straight to `main` (his call, 2026-11-29). Pull before starting: other sessions
+  (phone, cloud) work in this repo too.
