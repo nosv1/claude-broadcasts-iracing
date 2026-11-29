@@ -255,7 +255,7 @@
 
   /** @param {State} state */
   function apply(state) {
-    document.body.classList.toggle("offline", state.status !== "live");
+    document.body.dataset["state"] = state.status === "live" ? "live" : "waiting";
     const towerText = JSON.stringify(state.tower);
     if (towerEl && towerText !== shown.towerText) {
       shown.towerText = towerText;
@@ -266,6 +266,12 @@
 
   /** @type {State} */
   const OFFLINE = { status: "offline", tower: null, popup: null };
+
+  /** The overlay process is gone (socket closed for a few seconds): clear everything and show nothing. */
+  function goOff() {
+    apply(OFFLINE);
+    document.body.dataset["state"] = "off";
+  }
 
   // ---------- The socket. ----------
 
@@ -290,7 +296,7 @@
     });
     ws.addEventListener("close", () => {
       window.clearTimeout(shown.offlineTimer);
-      shown.offlineTimer = window.setTimeout(() => { apply(OFFLINE); }, OFFLINE_AFTER_MS);
+      shown.offlineTimer = window.setTimeout(() => { goOff(); }, OFFLINE_AFTER_MS);
       window.setTimeout(() => { connect(url, opened ? 1 : attempt + 1); }, RETRY_MS);
     });
   }

@@ -26,7 +26,10 @@ html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; backgro
 /* Lining figures: Playfair's default old-style numbers make "v0" read as "vo" and drop positions below the line. */
 body { position: relative; font-family: var(--f-text); color: var(--txt); font-variant-numeric: lining-nums tabular-nums; }
 body.bg { background: radial-gradient(ellipse at 50% 45%, #6f7f8c 0%, #3b4650 45%, #14181c 100%); }
-body.offline .bug, body.offline .tower, body.offline .pop { opacity: 0; }
+/* data-state: "off" (no overlay running: show nothing), "waiting" (running, no iRacing data yet: the bug alone, its
+   dot grey, so Chris can see it's on while the sim loads), "live" (everything). */
+body[data-state="off"] .bug, body[data-state="off"] .tower, body[data-state="off"] .pop,
+body[data-state="waiting"] .tower, body[data-state="waiting"] .pop { opacity: 0; }
 /* The logo's diagonal band: dark corners, lighter olive through the middle. */
 .bug, .tower, .pop { transition: opacity .4s; background: linear-gradient(135deg, var(--bg2), var(--bg) 50%, var(--bg2)); }
 
@@ -39,7 +42,9 @@ body.offline .bug, body.offline .tower, body.offline .pop { opacity: 0; }
 .bug .ch { font: 700 1.15rem var(--f-title); }
 .bug .live { display: flex; align-items: center; gap: .35rem; font-size: .62rem; font-weight: 700; letter-spacing: .22em;
   color: var(--dim); }
-.bug .live::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: #e2382f; }
+.bug .live::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: #e2382f;
+  transition: background .4s; }
+body[data-state="waiting"] .bug .live::before { background: var(--dim); }
 
 /* Timing tower, top left. */
 .tower { position: absolute; left: var(--safe-x); top: var(--safe-y); width: 16.5rem; border-top: .12rem solid;
