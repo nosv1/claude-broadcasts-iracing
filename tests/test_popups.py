@@ -116,12 +116,14 @@ def test_green_then_checkered_and_the_finish_popup() -> None:
     watch = FlagWatch()
     cars = {0: car(3.5), 1: car(3.4)}
     found = watch.update(field_of(cars, info, SessionState=STATE_RACING - 1), {})
+    shown = []
     found += watch.update(field_of(cars, info, SessionTime=101.0), {})
-    assert watch.flag == "green"
+    shown.append(watch.flag)
     found += watch.update(field_of(cars, info, SessionTime=120.0), {})
-    assert watch.flag is None  # green shows for 10 s
+    shown.append(watch.flag)
     found += watch.update(field_of(cars, info, SessionTime=900.0, SessionFlags=FLAG_CHECKERED), {0: 2})
-    assert watch.flag == "checkered"
+    shown.append(watch.flag)
+    assert shown == ["green", None, "checkered"]  # green shows for 10 s
     assert [p.kind for p in found] == ["finish"]  # the player led, so finished with the flag
     assert found[0].title == "P1 for D. Name0"
     assert found[0].detail == "Started P2 · +1"
