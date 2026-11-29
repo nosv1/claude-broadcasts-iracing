@@ -19,7 +19,6 @@ from broadcast.telemetry import (
     STATE_RACING,
 )
 from broadcast.tower import lap_time_text
-from broadcast.weather import weather_text
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -308,40 +307,52 @@ class PitWatch:
                      max_wait=20.0)
 
 
+GREEN_SHOWN_S = 10.0
+TOWER_FLAGS = ("checkered", "white", "caution", "yellow")  # most important first
+
+
 class FlagWatch:
-    """Green, white, checkered, full-course yellow and local yellow, plus the player's own finish."""
+    """Track flags for the tower: green (10 s at the start and after a caution), yellow, caution, white, checkered.
+    They change the tower, not a popup (Chris, 11-29). The one popup left here is the player's own finish."""
 
     CLEAR_S = 3.0
 
     def __init__(self) -> None:
         self._latched: dict[str, float] = {}  # flag name -> last time it was seen on
         self._state = -1
+        self._green_at: float | None = None
+        self._flag: str | None = None
         self._finish_lap: int | None = None
         self._finished = False
 
-    def update(self, field: Field, grid: Mapping[int, int]) -> list[Popup]:
-        """Edges of each flag (a flag counts as gone only after 3 s off); `grid` gives starting positions."""
-        if not field.race:
-            return []
-        flags, previous = field.frame.flags, self._state
-        self._state = field.frame.session_state
-        out: list[Popup] = []
-        if 0 <= previous < STATE_RACING <= self._state:
-            out.append(_flag_popup(field, ("green", "GREEN FLAG", "Race start", "Green flag, race is on."), 80))
-        if self._edge(field, "white", flags & FLAG_WHITE):
-            out.append(_flag_popup(field, ("white", "FINAL LAP", "White flag", "White flag. Last lap."), 90))
-        if self._edge(field, "caution", flags & (FLAG_CAUTION | FLAG_CAUTION_WAVING)):
-            out.append(_flag_popup(field, ("caution", "FULL COURSE YELLOW", "Caution", "Full course yellow."), 80))
-        yellow = self._edge(field, "yellow", flags & (FLAG_YELLOW | FLAG_YELLOW_WAVING))
-        if yellow and "caution" not in self._latched and "checkered" not in self._latched:
-            out.append(_flag_popup(field, ("yellow", "YELLOW FLAG", "Yellow ahead", "Yellow flag ahead."), 55))
-        if self._edge(field, "checkered", flags & FLAG_CHECKERED):
-            out.append(self._checkered(field))
-        return out + self._finish(field, grid)
+    @property
+    def flag(self) -> str | None:
+        """The flag the tower shows now: checkered, white, caution, yellow, green, or None."""
+        return self._flag
 
-    def _edge(self, field: Field, name: str, bits: int) -> bool:
-        """True on the frame a flag comes on after being off for CLEAR_S."""
-        now = field.frame.session_time
+    def update(self, field: Field, grid: Mapping[int, int]) -> list[Popup]:
+        """Latch each flag (gone only after 3 s off) and pick the tower's; `grid` gives starting positions."""
+        if not field.race:
+            self._flag = None
+            return []
+        flags, now, previous = field.frame.flags, field.frame.session_time, self._state
+        self._state = field.frame.session_state
+        if 0 <= previous < STATE_RACING <= self._state:
+            self._green_at = now
+        caution_before = "caution" in self._latched
+        self._latch(now, "white", flags & FLAG_WHITE)
+        self._latch(now, "caution", flags & (FLAG_CAUTION | FLAG_CAUTION_WAVING))
+        self._latch(now, "yellow", flags & (FLAG_YELLOW | FLAG_YELLOW_WAVING))
+        if self._latch(now, "checkered", flags & FLAG_CHECKERED):
+            me = field.me
+            self._finish_lap = None if me is None or me.pos == 1 else me.car.lap_completed
+        if caution_before and "caution" not in self._latched:
+            self._green_at = now  # the restart
+        self._flag = self._pick(now)
+        return self._finish(field, grid)
+
+    def _latch(self, now: float, name: str, bits: int) -> bool:
+        """Record the flag; True on the frame it comes on after being off for CLEAR_S."""
         seen = self._latched.get(name)
         if bits:
             self._latched[name] = now
@@ -350,12 +361,13 @@ class FlagWatch:
             del self._latched[name]
         return False
 
-    def _checkered(self, field: Field) -> Popup:
-        order = field.my_class()
-        me = field.me
-        self._finish_lap = None if me is None or me.pos == 1 else me.car.lap_completed
-        winner = order[0].driver.surname if order else "Leader"
-        return _flag_popup(field, ("checkered", "CHECKERED FLAG", f"{winner} wins", f"Checkered flag. {winner} wins."), 85)
+    def _pick(self, now: float) -> str | None:
+        for name in TOWER_FLAGS:
+            if name in self._latched:
+                return name
+        if self._green_at is not None and 0 <= now - self._green_at <= GREEN_SHOWN_S:
+            return "green"
+        return None
 
     def _finish(self, field: Field, grid: Mapping[int, int]) -> list[Popup]:
         me = field.me
@@ -368,11 +380,3 @@ class FlagWatch:
         moved = "" if start is None else f"Started P{start} · {start - me.pos:+d}"
         return [Popup(key="finish", kind="finish", priority=100, tag="FINISH", title=f"P{me.pos} for {me.driver.short}",
                       detail=moved, line=f"Checkered. P{me.pos}.", created=field.frame.session_time, max_wait=30.0)]
-
-
-def _flag_popup(field: Field, words: tuple[str, str, str, str], priority: int) -> Popup:
-    """`words` is (kind, tag, title, spoken line)."""
-    kind, tag, title, line = words
-    detail = weather_text(field.frame.weather) if kind == "green" else ""
-    return Popup(key=kind, kind=kind, priority=priority, tag=tag, title=title, detail=detail, line=line,
-                 created=field.frame.session_time, max_wait=10.0)

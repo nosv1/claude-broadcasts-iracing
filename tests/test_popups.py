@@ -4,7 +4,7 @@ import pytest
 
 from broadcast.detectors import BattleWatch, ClosingWatch, FastestLapWatch, FlagWatch, PitWatch
 from broadcast.popups import MAX_QUEUED, MIN_GAP_S, SHOW_S, Popup, PopupQueue
-from broadcast.telemetry import FLAG_CHECKERED, FLAG_WHITE, STATE_RACING
+from broadcast.telemetry import FLAG_CHECKERED, FLAG_WHITE, FLAG_YELLOW, STATE_RACING
 from tests.factory import car, field_of, make_info
 
 
@@ -98,27 +98,33 @@ def test_pit_stop_reports_stationary_time() -> None:
     assert "P2" in called[0].detail
 
 
-def test_flags_fire_once_per_flag() -> None:
+def test_flags_show_on_the_tower_without_popups() -> None:
     info = make_info(2)
     watch = FlagWatch()
-    found = []
-    for step, flags in enumerate([0, FLAG_WHITE, 0, FLAG_WHITE, FLAG_WHITE]):
+    shown, found = [], []
+    for step, flags in enumerate([0, FLAG_WHITE, 0, FLAG_WHITE, FLAG_YELLOW, 0, 0, 0, 0, 0]):
         found += watch.update(field_of({0: car(3.5), 1: car(3.4)}, info, SessionTime=float(step),
                                        SessionFlags=flags), {})
-    assert [p.kind for p in found] == ["white"]  # off for under 3 s does not re-arm
+        shown.append(watch.flag)
+    assert found == []
+    # White outranks yellow; a flag lasts until it has been off for 3 s.
+    assert shown == [None, "white", "white", "white", "white", "white", "yellow", None, None, None]
 
 
-def test_green_and_checkered_and_finish() -> None:
+def test_green_then_checkered_and_the_finish_popup() -> None:
     info = make_info(2)
     watch = FlagWatch()
     cars = {0: car(3.5), 1: car(3.4)}
     found = watch.update(field_of(cars, info, SessionState=STATE_RACING - 1), {})
     found += watch.update(field_of(cars, info, SessionTime=101.0), {})
+    assert watch.flag == "green"
+    found += watch.update(field_of(cars, info, SessionTime=120.0), {})
+    assert watch.flag is None  # green shows for 10 s
     found += watch.update(field_of(cars, info, SessionTime=900.0, SessionFlags=FLAG_CHECKERED), {0: 2})
-    kinds = [p.kind for p in found]
-    assert kinds == ["green", "checkered", "finish"]  # the player led, so finished with the flag
-    assert found[2].title == "P1 for D. Name0"
-    assert found[2].detail == "Started P2 · +1"
+    assert watch.flag == "checkered"
+    assert [p.kind for p in found] == ["finish"]  # the player led, so finished with the flag
+    assert found[0].title == "P1 for D. Name0"
+    assert found[0].detail == "Started P2 · +1"
 
 
 def test_fastest_lap_waits_for_lap_three() -> None:

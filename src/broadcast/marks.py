@@ -15,6 +15,7 @@ from broadcast.telemetry import (
     CAR_DISQUALIFIED,
     CAR_FURLED,
     CAR_REPAIR,
+    FLAG_BLUE,
     SURFACE_IN_PIT_STALL,
     SURFACE_OFF_TRACK,
     SURFACE_ON_TRACK,
@@ -27,6 +28,8 @@ SLOWDOWN_AFTER_S = 4.0
 TOW_WINDOW_S = 10.0  # from last seen on track to appearing in the stall
 TOW_SHOWN_S = 60.0
 COOLDOWN_S = 120.0
+BLUE_S = 1.5  # a lapping (or faster-class) car this close behind on track means a blue flag
+BLUE_HOLD_S = 1.0  # stays shown this long after the condition ends, so it doesn't flicker
 MAX_REMEMBERED = 256
 
 # mark -> (popup tag, what it means, priority for the player, priority for a car near the player or in the top 3)
@@ -53,6 +56,7 @@ class MarkWatch:
         self._on_track_at: dict[int, float] = {}
         self._towed_at: dict[int, float] = {}
         self._called: dict[tuple[int, str], float] = {}
+        self._blue_at: dict[int, float] = {}  # CarIdx -> last time it was being blue-flagged
 
     @property
     def marks(self) -> dict[int, str]:
@@ -65,6 +69,8 @@ class MarkWatch:
             self._marks.clear()
             return []
         out: list[Popup] = []
+        for idx in _blue_flagged(field):
+            self._blue_at[idx] = field.frame.session_time
         for group in field.classes.values():
             for row in group:
                 mark = self._mark(field, row)
@@ -72,7 +78,7 @@ class MarkWatch:
                 if mark is None:
                     continue
                 self._marks[row.car.idx] = mark
-                if mark != before and self._worth(field, row, mark):
+                if mark not in {before, "BLUE"} and self._worth(field, row, mark):
                     out.append(self._popup(field, row, mark))
         return out
 
@@ -90,7 +96,9 @@ class MarkWatch:
                 return "SLOW"
         else:
             self._furled_since.pop(car.idx, None)
-        return "REPAIR" if car.flags & CAR_REPAIR else None
+        if car.flags & CAR_REPAIR:
+            return "REPAIR"
+        return "BLUE" if now - self._blue_at.get(car.idx, -1e9) <= BLUE_HOLD_S else None
 
     def _towed(self, field: Field, row: Standing) -> bool:
         car, now = row.car, field.frame.session_time
@@ -177,3 +185,24 @@ class SwapWatch:
                      title=team, detail=f"P{row.pos} · {before} hands over to {now}",
                      line=f"Driver change for {team}: {now} takes over.", created=field.frame.session_time,
                      max_wait=20.0)
+
+
+def _blue_flagged(field: Field) -> set[int]:
+    """Cars being blue-flagged. iRacing reports a blue flag for the player only (SessionFlags; never per car, Sebring
+    11-29), so for the rest: a car a lap or more ahead, or of a faster class, within BLUE_S behind on track."""
+    racing = [s for g in field.classes.values() for s in g if s.car.progress >= 0 and not s.car.on_pit_road]
+    flagged = {s.car.idx for s in racing if any(_closing_on(fast, s) for fast in racing if fast is not s)}
+    if field.me is not None and field.frame.flags & FLAG_BLUE:
+        flagged.add(field.me.car.idx)
+    return flagged
+
+
+def _closing_on(fast: Standing, slow: Standing) -> bool:
+    """True when `fast` is just behind `slow` on track and should be let by."""
+    if slow.driver.est_lap <= 0:
+        return False
+    ahead = fast.car.progress - slow.car.progress
+    if ahead % 1.0 <= 1.0 - BLUE_S / slow.driver.est_lap:
+        return False
+    faster_class = fast.driver.class_id != slow.driver.class_id and fast.driver.est_lap < slow.driver.est_lap
+    return ahead > 0.5 or faster_class

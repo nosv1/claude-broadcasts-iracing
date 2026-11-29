@@ -7,7 +7,7 @@ from broadcast.engine import OFFLINE, Engine
 from broadcast.marks import MarkWatch, SwapWatch
 from broadcast.run import HOLD_S, held
 from broadcast.session import SessionInfo, parse_session_yaml, session_from_dict
-from broadcast.telemetry import CAR_BLACK, CAR_FURLED, CAR_REPAIR, frame_from_vars
+from broadcast.telemetry import CAR_BLACK, CAR_FURLED, CAR_REPAIR, FLAG_BLUE, frame_from_vars
 from broadcast.tower import Highlights, build_tower
 from broadcast.weather import WeatherWatch, temperature, weather_text
 from tests.factory import car, field_of, make_info, make_vars
@@ -249,3 +249,32 @@ def test_team_race_names_alternate_with_drivers() -> None:
     assert isinstance(later, list)
     assert [r["name"] for r in first] == ["Team 0", "Team 1"]
     assert [r["name"] for r in later] == ["A. One", "B. Two"]
+
+
+def test_a_car_being_lapped_is_blue_flagged_without_a_popup() -> None:
+    info = make_info(3)
+    watch = MarkWatch()
+    # Car 0 leads by almost a lap and sits 0.5 s behind car 2 on track (0.5 s of a 90 s lap).
+    cars = {0: car(5.495), 1: car(5.2), 2: car(4.5)}
+    found = watch.update(field_of(cars, info))
+    assert found == []
+    assert watch.marks == {2: "BLUE"}
+    rows = build_tower(field_of(cars, info), {}, Highlights(marks=watch.marks))["rows"]
+    assert isinstance(rows, list)
+    assert rows[2]["gap"] == "BLUE"
+
+
+def test_the_players_own_blue_flag_comes_from_iracing() -> None:
+    info = make_info(2)
+    watch = MarkWatch()
+    watch.update(field_of({0: car(3.0), 1: car(3.5)}, info, SessionFlags=FLAG_BLUE))
+    assert watch.marks == {0: "BLUE"}
+
+
+def test_tower_shows_the_track_flag() -> None:
+    tower = build_tower(field_of({0: car(3.5), 1: car(3.4)}, make_info(2)), {}, Highlights(flag="caution"))
+    assert tower["label"] == "CAUTION"
+    assert tower["flag"] == "caution"
+    plain = build_tower(field_of({0: car(3.5), 1: car(3.4)}, make_info(2)), {}, Highlights())
+    assert plain["label"] == "INTERVAL"
+    assert plain["flag"] is None

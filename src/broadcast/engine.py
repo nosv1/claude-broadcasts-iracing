@@ -69,7 +69,7 @@ class Engine:
         popup_json = self._queue.update(frame.session_time)
         if frame.session_time - self._tower_at >= TOWER_EVERY_S and field.my_class():
             highlights = Highlights(fights=self._battles.fights, marks=self._marks.marks,
-                                    swaps=self._swaps.recent(frame.session_time))
+                                    swaps=self._swaps.recent(frame.session_time), flag=self._flags.flag)
             self._tower = build_tower(field, self._grid, highlights)
             self._tower_at = frame.session_time
         return {"v": PROTOCOL, "status": "live", "tower": self._tower, "popup": popup_json}

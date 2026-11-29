@@ -49,6 +49,14 @@ iframe { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; bor
     <button type="button" id="style-short" aria-pressed="true">Short</button>
     <button type="button" id="style-radio" aria-pressed="false">Radio</button>
   </div>
+  <div class="seg" role="group" aria-label="Track flag"><span>Flag</span>
+    <button type="button" data-flag="" aria-pressed="true">None</button>
+    <button type="button" data-flag="green" aria-pressed="false">Green</button>
+    <button type="button" data-flag="yellow" aria-pressed="false">Yellow</button>
+    <button type="button" data-flag="caution" aria-pressed="false">Caution</button>
+    <button type="button" data-flag="white" aria-pressed="false">White</button>
+    <button type="button" data-flag="checkered" aria-pressed="false">Checkered</button>
+  </div>
   <div class="stage" id="stage">
     <div class="scene"><div class="road"></div><div class="dash"></div></div>
     <iframe id="overlay" title="Overlay with sample data"></iframe>
@@ -62,18 +70,26 @@ iframe { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; bor
   const frame = document.getElementById("overlay");
   if (!stage || !frame) { throw new Error("preview: stage or frame missing"); }
   function fit() { frame.style.transform = "scale(" + (stage.clientWidth / 1920) + ")"; }
-  function show(style) {
-    if (!(style in PAGES)) { return; }
-    frame.srcdoc = PAGES[style];
+  const current = { style: "short", flag: "" };
+  function show() {
+    const page = PAGES[current.style];
+    const marker = 'data-demo="' + current.style + '"';
+    frame.srcdoc = current.flag ? page.replace(marker, marker + ' data-flag="' + current.flag + '"') : page;
     ["short", "radio"].forEach((s) => {
-      document.getElementById("style-" + s).setAttribute("aria-pressed", String(s === style));
+      document.getElementById("style-" + s).setAttribute("aria-pressed", String(s === current.style));
+    });
+    document.querySelectorAll("button[data-flag]").forEach((b) => {
+      b.setAttribute("aria-pressed", String(b.dataset.flag === current.flag));
     });
   }
-  document.getElementById("style-short").addEventListener("click", () => show("short"));
-  document.getElementById("style-radio").addEventListener("click", () => show("radio"));
+  document.getElementById("style-short").addEventListener("click", () => { current.style = "short"; show(); });
+  document.getElementById("style-radio").addEventListener("click", () => { current.style = "radio"; show(); });
+  document.querySelectorAll("button[data-flag]").forEach((b) => {
+    b.addEventListener("click", () => { current.flag = b.dataset.flag || ""; show(); });
+  });
   new ResizeObserver(fit).observe(stage);
   fit();
-  show("short");
+  show();
 })();
 </script>
 """

@@ -23,6 +23,9 @@ if TYPE_CHECKING:
 type Json = dict[str, object]
 
 TOWER_ROWS = 11
+# The label beside the header while a track flag is out (instead of INTERVAL).
+FLAG_LABELS = {"green": "GREEN FLAG", "yellow": "YELLOW", "caution": "CAUTION", "white": "FINAL LAP",
+               "checkered": "CHECKERED"}
 TOP = 3
 AROUND = 3
 # Team races: the tower shows team names, then the drivers in the cars, in turn (Chris, 11-29).
@@ -35,12 +38,13 @@ _SESSION_NAMES = {"Lone Qualify": "Qualifying", "Open Qualify": "Qualifying", "O
 
 @dataclass(frozen=True, slots=True)
 class Highlights:
-    """Per-car emphasis from the detectors: cars in a battle, driver marks (BLACK, SLOW, REPAIR, TOW, DQ), and cars
-    that just changed driver."""
+    """What the detectors mark on the tower: cars in a battle, driver marks (BLACK, SLOW, REPAIR, TOW, DQ, BLUE), cars
+    that just changed driver, and the track flag (green, yellow, caution, white, checkered, or None)."""
 
     fights: frozenset[int] = frozenset()
     marks: Mapping[int, str] = dataclasses.field(default_factory=dict)
     swaps: frozenset[int] = frozenset()
+    flag: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -219,7 +223,8 @@ def build_tower(field: Field, grid: Mapping[int, int], highlights: Highlights) -
         rows.append(_car_row(field, order[index], order[0], view))
     return {
         "header": _header(field, order[0]),
-        "label": "INTERVAL" if field.race else "BEST LAP",
+        "label": FLAG_LABELS.get(highlights.flag or "", "INTERVAL" if field.race else "BEST LAP"),
+        "flag": highlights.flag if highlights.flag in FLAG_LABELS else None,
         "rows": rows,
         "classes": _other_classes(field),
         "foot": weather_text(field.frame.weather),

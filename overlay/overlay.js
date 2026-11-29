@@ -9,7 +9,7 @@
  * @typedef {{kind: "gap", text: string}} SkipRow
  * @typedef {{name: string, color: string, leader: string, gap: string}} ClassRow
  * @typedef {{header: string, label: string, rows: (CarRow | SkipRow)[], classes: ClassRow[], foot: string,
- *   ir: string | null}} Tower
+ *   ir: string | null, flag: string | null}} Tower
  * @typedef {{id: number, kind: string, style: string, tag: string, title: string, detail: string, line: string}} Popup
  * @typedef {{status: string, tower: Tower | null, popup: Popup | null}} State
  */
@@ -26,7 +26,8 @@
   const MAX_CLASSES = 8;
   const MAX_TEXT = 200;
   const COLOR = /^#[0-9a-f]{6}$/;
-  const MARKS = new Set(["black", "slow", "repair", "tow", "dq"]);
+  const MARKS = new Set(["black", "slow", "repair", "tow", "dq", "blue"]);
+  const FLAGS = new Set(["green", "yellow", "caution", "white", "checkered"]);
 
   const towerEl = document.getElementById("tower");
   const popEl = document.getElementById("pop");
@@ -72,6 +73,13 @@
     return { kind: "car", pos, name, gap, delta: raw.delta, me: raw.me === true, fight: raw.fight === true,
       pit: raw.pit === true, ir: raw.ir === true, mark: readMark(raw), wet: raw.wet === true,
       swap: raw.swap === true };
+  }
+
+  /** The track flag on the tower, or null; an unknown one is ignored.
+   * @param {Record<string, unknown>} raw @returns {string | null} */
+  function readFlag(raw) {
+    const flag = text(raw, "flag");
+    return flag !== null && FLAGS.has(flag) ? flag : null;
   }
 
   /** A driver's mark (black, slow, repair, tow, dq), or null; anything else is ignored rather than drawn.
@@ -120,7 +128,7 @@
     const ir = readIr(raw);
     const rows = readRows(raw.rows);
     if (header === null || label === null || foot === null || ir === undefined || rows === null) { return null; }
-    return { header, label, rows, classes: readClasses(raw.classes), foot, ir };
+    return { header, label, rows, classes: readClasses(raw.classes), foot, ir, flag: readFlag(raw) };
   }
 
   /** Other classes' leaders; a malformed one is left out rather than hiding the tower.
@@ -221,6 +229,7 @@
     if (tower.ir !== null) { foot.append(el("b", null, tower.ir)); }
     nodes.push(foot);
     target.replaceChildren(...nodes);
+    if (tower.flag === null) { target.removeAttribute("data-flag"); } else { target.dataset["flag"] = tower.flag; }
   }
 
   /** @param {HTMLElement} target @param {Popup} popup */
@@ -327,6 +336,13 @@
       ...fields };
   }
 
+  /** @param {string} style @returns {Popup} */
+  function demoPopup(style) {
+    return { id: 1, kind: "catching", style, tag: "CATCHING", title: "P15 Brennan",
+      detail: "0.4 s/lap faster · caught in ~3 laps",
+      line: "Brennan, P15, 1.1 ahead. You're 0.4 a lap quicker. About 3 laps." };
+  }
+
   /** @param {string} style @returns {State} */
   function demoState(style) {
     /** @type {(CarRow | SkipRow)[]} */
@@ -339,16 +355,17 @@
       { kind: "gap", text: "+8.6" },
       demoRow({ pos: "13", name: "R. Haddad", gap: "+0.3", fight: true, wet: true }),
       demoRow({ pos: "14", name: "D. Kowalski", gap: "+0.3", fight: true }),
-      demoRow({ pos: "15", name: "S. Brennan", gap: "+2.9", delta: 2 }),
+      demoRow({ pos: "15", name: "S. Brennan", gap: "BLUE", delta: 2, mark: "blue" }),
       demoRow({ pos: "16", name: "C. Seagraves", gap: "+1.1", delta: 3, me: true }),
       demoRow({ pos: "17", name: "L. Moreau", gap: "PIT", delta: -2, pit: true }),
       demoRow({ pos: "18", name: "K. Adeyemi", gap: "SLOW", mark: "slow" }),
       demoRow({ pos: "19", name: "P. Ivers", gap: "REPAIR", delta: -1, mark: "repair" }),
     ];
-    return { status: "live", popup: { id: 1, kind: "catching", style, tag: "CATCHING", title: "P15 Brennan",
-      detail: "0.4 s/lap faster · caught in ~3 laps",
-      line: "Brennan, P15, 1.1 ahead. You're 0.4 a lap quicker. About 3 laps." },
-    tower: { header: "Lap 8 · 2:57:05", label: "INTERVAL", rows,
+    const flag = document.body.dataset["flag"] ?? null;
+    const labels = { green: "GREEN FLAG", yellow: "YELLOW", caution: "CAUTION", white: "FINAL LAP", checkered: "CHECKERED" };
+    const label = flag !== null && flag in labels ? labels[/** @type {keyof typeof labels} */ (flag)] : "INTERVAL";
+    return { status: "live", popup: demoPopup(style),
+    tower: { header: "Lap 8 · 2:57:05", label, flag: flag !== null && FLAGS.has(flag) ? flag : null, rows,
       classes: [{ name: "GT3", color: "#ffb400", leader: "E. Varga", gap: "23.4 ahead" }],
       foot: "Wet · Rain", ir: "iR +34" } };
   }

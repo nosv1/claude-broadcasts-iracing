@@ -45,7 +45,9 @@ STATE_CHECKERED = 5
 # irsdk SessionFlags bits.
 FLAG_CHECKERED = 0x0001
 FLAG_WHITE = 0x0002
+FLAG_GREEN = 0x0004
 FLAG_YELLOW = 0x0008
+FLAG_BLUE = 0x0020  # set for the player only; other cars' blue flags are inferred
 FLAG_YELLOW_WAVING = 0x0100
 FLAG_CAUTION = 0x4000
 FLAG_CAUTION_WAVING = 0x8000

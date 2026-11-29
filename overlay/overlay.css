@@ -161,3 +161,30 @@ body[data-state="waiting"] .bug .live::before { background: var(--dim); }
 .tfoot { text-transform: uppercase; font-size: .68rem; letter-spacing: .12em; }
 .tfoot b { text-transform: none; letter-spacing: .04em; font-size: .75rem; }
 .row .g { text-transform: uppercase; }
+
+/* Track flags change the tower (no popups, Chris 11-29): a thick strip across its top in the flag's colour, and the
+   label beside the header names it. A caution also turns the header yellow. Solid colours, no animation. */
+.tower[data-flag] { border-top-width: 0; }
+.tower[data-flag]::before { content: ""; display: block; height: .45rem; }
+.tower[data-flag="green"]::before { background: #2fa24b; }
+.tower[data-flag="yellow"]::before, .tower[data-flag="caution"]::before { background: #f2c14e; }
+.tower[data-flag="white"]::before { background: #f0f0f0; }
+.tower[data-flag="checkered"]::before { background: repeating-conic-gradient(#f0f0f0 0 25%, #0f0f0b 0 50%) 0 0 / .45rem .45rem; }
+.tower[data-flag="green"] .thead small { color: #4cc56a; }
+.tower[data-flag="yellow"] .thead small { color: #f2c14e; }
+.tower[data-flag="white"] .thead small, .tower[data-flag="checkered"] .thead small { color: #f0f0f0; }
+.tower[data-flag="caution"] .thead { background: #f2c14e; }
+.tower[data-flag="caution"] .thead span, .tower[data-flag="caution"] .thead small { color: #0f0f0b; }
+/* Blue flag: a car about to be lapped (or passed by a faster class). */
+.row .g.mk-blue { background: #2f7de1; color: #fff; }
+
+/* Rounded corners everywhere, the LIVE card's radius (Chris, 11-29). A border-image can't follow a radius, so the
+   silver top line becomes a strip of its own with rounded top corners (the flag strip reuses it). The tower doesn't
+   clip its corners: the iR tag sits just outside its right edge. */
+.tower, .pop { border-radius: .45rem; border-top: 0; border-image: none; }
+.tower::before { content: ""; display: block; height: .12rem; border-radius: .45rem .45rem 0 0;
+  background: linear-gradient(90deg, #f4f3ee, #3a3a32); }
+.tower[data-flag]::before { height: .45rem; }
+.pop { overflow: hidden; }
+.pop::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: .12rem;
+  background: linear-gradient(90deg, #f4f3ee, #3a3a32); }
