@@ -1,0 +1,113 @@
+/* Mo v0 overlay for a 1920x1080 OBS browser source. 1rem = 19.2px, so sizes match the mockups' cqw values.
+   Light on the GPU: nothing animates at rest; only a popup's entrance and exit, and the radio waveform while a
+   radio popup is up. Colors are eyeballed from the channel banner until the real values arrive (open item 1). */
+:root {
+  font-size: 19.2px;
+  --safe-x: 1.6rem;
+  --safe-y: 2.2rem;
+  --bg: rgba(40, 40, 32, .92);
+  --bg2: rgba(20, 20, 16, .92);
+  --txt: #ecebe5;
+  --dim: #9a998f;
+  --line: rgba(236, 235, 229, .12);
+  --silver: linear-gradient(180deg, #f6f5f0 0%, #c9c8c0 55%, #9e9d95 100%);
+  --ink: #1b1b16;
+  --fight: #e07a6e;
+  --purple: #b98cff;
+  --pit: #d8cfa8;
+  --up: #3cc46b;
+  --down: #e2504a;
+  --f-title: "Playfair Display", Georgia, "Times New Roman", serif;
+  --f-text: "Manrope", "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: transparent; }
+/* Lining figures: Playfair's default old-style numbers make "v0" read as "vo" and drop positions below the line. */
+body { position: relative; font-family: var(--f-text); color: var(--txt); font-variant-numeric: lining-nums tabular-nums; }
+body.bg { background: radial-gradient(ellipse at 50% 45%, #6f7f8c 0%, #3b4650 45%, #14181c 100%); }
+body.offline .bug, body.offline .tower, body.offline .pop { opacity: 0; }
+.bug, .tower, .pop { transition: opacity .4s; background: linear-gradient(160deg, var(--bg), var(--bg2)); }
+
+/* Channel bug, top right. */
+.bug { position: absolute; right: var(--safe-x); top: var(--safe-y); display: flex; align-items: center; gap: .8rem;
+  padding: .35rem 1.1rem .35rem .35rem; border-radius: 3rem; }
+.bug .mono { width: 2.6rem; height: 2.6rem; border-radius: 50%; background: url("assets/monogram.png") center / cover;
+  box-shadow: 0 0 0 .08rem rgba(236, 235, 229, .35); }
+.bug .ch { font: 700 1.15rem var(--f-title); }
+.bug .live { display: flex; align-items: center; gap: .35rem; font-size: .62rem; font-weight: 700; letter-spacing: .22em;
+  color: var(--dim); }
+.bug .live::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: #e2382f; }
+
+/* Timing tower, top left. */
+.tower { position: absolute; left: var(--safe-x); top: var(--safe-y); width: 16.5rem; border-top: .12rem solid;
+  border-image: linear-gradient(90deg, #f4f3ee, rgba(244, 243, 238, .15)) 1; }
+.tower:empty { display: none; }
+.thead { display: flex; justify-content: space-between; align-items: baseline; padding: .55rem; }
+.thead span { font: 700 1.1rem var(--f-title); }
+.thead small { font-size: .62rem; font-weight: 600; letter-spacing: .2em; color: var(--dim); }
+.row { position: relative; display: grid; grid-template-columns: 2.1rem 1fr auto 1.6rem; align-items: center; gap: .5rem;
+  height: 1.95rem; padding: 0 .55rem; font-size: .95rem; font-weight: 500; white-space: nowrap;
+  border-top: 1px solid var(--line); }
+.row .p { font: 700 1.05rem var(--f-title); color: var(--dim); }
+.row .n { overflow: hidden; text-overflow: ellipsis; }
+.row .g { text-align: right; }
+.row .g.pit { color: var(--pit); letter-spacing: .08em; }
+.row .d { text-align: right; font-size: .75rem; }
+.row .d.up { color: var(--up); }
+.row .d.dn { color: var(--down); }
+.row.fight .p { color: var(--fight); }
+.row.me { background: var(--silver); color: var(--ink); font-weight: 700; }
+.row.me .p { color: var(--ink); }
+.row.me .d.up { color: #1d6b3a; }
+.row.me .d.dn { color: #8f2620; }
+.row.ir { box-shadow: inset 0 -.12rem 0 #c9c8c0; }
+.row.ir::after { content: "iR"; position: absolute; right: -2rem; bottom: -.5rem; padding: .08rem .3rem;
+  font-size: .55rem; font-weight: 800; letter-spacing: .12em; color: var(--ink); background: #c9c8c0; border-radius: .2rem; }
+.skip { display: flex; justify-content: flex-end; align-items: center; height: 1.15rem; padding: 0 2.65rem 0 .55rem;
+  font-size: .68rem; font-weight: 600; letter-spacing: .06em; color: var(--dim); border-top: 1px solid var(--line);
+  background: rgba(0, 0, 0, .22); }
+.cls { display: grid; grid-template-columns: .3rem 3.4rem 1fr auto; align-items: center; gap: .5rem; height: 1.6rem;
+  padding: 0 .55rem 0 0; font-size: .78rem; white-space: nowrap; border-top: 1px solid var(--line); }
+.cls i { align-self: stretch; }
+.cls b { font-weight: 800; letter-spacing: .06em; font-size: .68rem; overflow: hidden; text-overflow: ellipsis; }
+.cls .n { overflow: hidden; text-overflow: ellipsis; }
+.cls .g { color: var(--dim); }
+.tfoot { display: flex; justify-content: space-between; gap: .5rem; padding: .45rem .55rem; color: var(--dim);
+  border-top: 1px solid var(--line); font-size: .75rem; letter-spacing: .06em; white-space: nowrap; }
+.tfoot span { overflow: hidden; text-overflow: ellipsis; }
+.tfoot b { color: var(--txt); }
+
+/* Popup, lower left: one at a time. */
+.pop { position: absolute; left: var(--safe-x); bottom: 4.2rem; display: flex; flex-direction: column; gap: .3rem;
+  max-width: 40rem; padding: .9rem 1.6rem 1rem; border-top: .12rem solid;
+  border-image: linear-gradient(90deg, #f4f3ee, rgba(244, 243, 238, 0)) 1; }
+.pop-tag { display: flex; align-items: center; gap: .6rem; font-size: .72rem; font-weight: 700; letter-spacing: .24em;
+  color: var(--dim); }
+.pop-title { font: 700 2.1rem/1.15 var(--f-title); padding-block: .15rem; background: var(--silver);
+  -webkit-background-clip: text; background-clip: text; color: transparent; }
+.pop-detail { font-size: .95rem; font-weight: 500; color: var(--dim); line-height: 1.2; }
+.pop[data-kind="battle"] .pop-tag { color: var(--fight); }
+.pop[data-kind="fastest"] .pop-tag { color: var(--purple); }
+.pop[data-kind="pb"] .pop-tag { color: var(--up); }
+.pop[data-kind="green"] .pop-tag { color: var(--up); }
+.pop[data-kind="yellow"] .pop-tag, .pop[data-kind="caution"] .pop-tag { color: #f2c14e; }
+.pop[data-kind="white"] .pop-tag, .pop[data-kind="checkered"] .pop-tag, .pop[data-kind="finish"] .pop-tag { color: var(--txt); }
+/* Radio style: Soma's call written out. */
+.pop.radio { gap: .45rem; }
+.pop.radio .pop-tag { color: var(--txt); }
+.pop-line { font-size: 1.5rem; font-weight: 500; line-height: 1.35; }
+.pop.radio .pop-detail { font-size: .68rem; font-weight: 700; letter-spacing: .2em; }
+.wave { display: inline-flex; align-items: center; gap: .15rem; height: 1rem; }
+.wave b { display: block; width: .18rem; height: 100%; background: currentColor; border-radius: .1rem;
+  animation: talk 1s ease-in-out infinite; }
+.wave b:nth-child(2) { animation-delay: -.2s; }
+.wave b:nth-child(3) { animation-delay: -.5s; }
+.wave b:nth-child(4) { animation-delay: -.7s; }
+.wave b:nth-child(5) { animation-delay: -.35s; }
+@keyframes talk { 0%, 100% { transform: scaleY(.3); } 50% { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .wave b { animation: none; } }
+
+/* After the rules above on purpose: the `font` shorthand resets font-variant-numeric, and `display` beats the
+   [hidden] attribute. */
+.row .p, .bug .ch, .thead span, .pop-title { font-variant-numeric: lining-nums tabular-nums; }
+.pop[hidden] { display: none; }

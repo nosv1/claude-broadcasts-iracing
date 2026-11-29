@@ -25,7 +25,11 @@ Claude) and [docs/ideas.md](docs/ideas.md) (the brainstorm; nothing is decided u
 - **Boundary with Soma:** this repo has its own small telemetry reader (Claude's).
   [iracing-soma](https://github.com/nosv1/iracing-soma) stays Chris's. If Soma posts its calls to the
   overlay, that one call on the Soma side is his to write. Neither repo depends on the other.
-- **Run it:** not yet; set when the first code lands.
+- **Run it:** setup once with `uv sync` and `npm ci`. Then `uv run broadcast live` (from iRacing),
+  `uv run broadcast replay <recording folder> [--speed 4] [--from-lap 8]`, or `uv run broadcast replay <folder>
+  --speed 0 --print --no-server` to list the popups a race would show. Soma's recordings
+  (`../iracing-soma/recordings/<date>/`) play as they are. Stream Deck and OBS setup: [docs/setup.md](docs/setup.md).
+  To view the page without Python, open `overlay/index.html?demo=short&bg=1` in a browser.
 
 ## Coding standard
 
@@ -34,10 +38,13 @@ from the first commit. Every code change, without being reminded: read it first;
 every commit (don't push and let CI find it); in the reply, say which rules the change touched and that
 Check passed; new and changed code meets every rule in full. Baselines only shrink.
 
-- **Check:** not yet; set up with the first code (Python: ruff + mypy/pyright strict + tests; page: tsc
-  --strict or the strictest JS lint), and CI runs the same on every push.
+- **Check:** `uv run python tools/check.py` (Ruff, mypy strict, pytest, ESLint `--max-warnings 0`, `tsc`
+  strict). CI runs the same file on every push. No baselines: the repo started under the standard.
 - **Rule 5 failures here:** the overlay must never break the stream. Telemetry or socket failures log and
-  fall back to a safe state (hide the widget, show last known value); they don't crash the reader.
+  fall back to a safe state (hide the widget, show last known value); they don't crash the reader. In code:
+  telemetry and session data that fail their checks raise `BadDataError` (a `ValueError`); live mode logs it and
+  shows nothing (`SafeEngine`), replays run strict so bugs surface. The page drops a malformed message and hides
+  itself 3 s after the socket drops.
 
 ## Git
 

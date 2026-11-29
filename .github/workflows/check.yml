@@ -1,0 +1,16 @@
+# Check on every push: the same tools/check.py the coding standard says to run before each commit.
+name: Check
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: uv sync --locked
+      - run: npm ci
+      - run: uv run python tools/check.py

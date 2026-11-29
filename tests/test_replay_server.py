@@ -1,0 +1,106 @@
+"""Recordings, the engine end to end, and the websocket hub."""
+
+import asyncio
+import json
+import socket
+from typing import TYPE_CHECKING
+
+import pytest
+from websockets.asyncio.client import connect
+
+from broadcast.engine import Engine
+from broadcast.replay import Recording
+from broadcast.run import ReplayOptions, play
+from broadcast.server import Hub, request_stop
+from broadcast.telemetry import frame_from_vars
+from tests.factory import car, make_info, make_vars
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+YAML = b"""WeekendInfo:
+ TrackDisplayName: Test Park
+SessionInfo:
+ Sessions:
+ - SessionNum: 0
+   SessionType: Race
+   SessionLaps: unlimited
+DriverInfo:
+ DriverCarIdx: 0
+ Drivers:
+ - CarIdx: 0
+   UserName: Ann Driver
+ - CarIdx: 1
+   UserName: Bo Racer
+"""
+
+
+def write_recording(folder: Path) -> Path:
+    (folder / "yaml_history").mkdir(parents=True)
+    (folder / "yaml_history" / "0000001-a.yaml").write_bytes(YAML)
+    lines = [json.dumps(make_vars({0: car(1.5), 1: car(1.4)}, SessionTime=t)) for t in (10.0, 10.1)]
+    (folder / "frames.txt").write_text(lines[0] + "\nnot json\n" + lines[1] + "\n", encoding="utf-8")
+    return folder
+
+
+def test_recording_skips_bad_lines(tmp_path: Path) -> None:
+    recording = Recording(write_recording(tmp_path / "rec"))
+    samples = list(recording.samples())
+    assert [s.frame.session_time for s in samples] == [10.0, 10.1]
+    assert samples[0].info.drivers[1].short == "B. Racer"
+    assert recording.race_session() == 0
+
+
+def test_recording_needs_frames_and_yaml(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match=r"frames\.txt"):
+        Recording(tmp_path)
+
+
+def test_play_runs_fast_without_a_server(tmp_path: Path) -> None:
+    recording = Recording(write_recording(tmp_path / "rec"))
+    assert asyncio.run(play(recording, ReplayOptions(speed=0), None)) == 2
+
+
+def test_engine_state_and_session_reset() -> None:
+    engine = Engine()
+    info = make_info(3)
+    state = engine.step(frame_from_vars(make_vars({0: car(2.5), 1: car(2.4), 2: car(2.3)})), info)
+    assert state["status"] == "live"
+    assert isinstance(state["tower"], dict)
+    later = engine.step(frame_from_vars(make_vars({0: car(2.5)}, SessionNum=1, SessionTime=5.0)), info)
+    assert later["popup"] is None
+
+
+def free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port: int = s.getsockname()[1]
+        return port
+
+
+async def hub_round_trip(port: int) -> tuple[str, bool, bool]:
+    hub = Hub()
+    async with hub.serving(port), connect(f"ws://127.0.0.1:{port}", open_timeout=2) as page:
+        first = await asyncio.wait_for(page.recv(decode=True), 2)
+        hub.publish({"v": 1, "status": "live", "tower": None, "popup": None})
+        second = await asyncio.wait_for(page.recv(decode=True), 2)
+        stopped = await request_stop(port)
+        await asyncio.sleep(0.2)
+    return f"{first}|{second}", stopped, hub.stop_requested
+
+
+def test_hub_sends_state_and_accepts_stop() -> None:
+    texts, stopped, requested = asyncio.run(hub_round_trip(free_port()))
+    assert '"status":"offline"' in texts.split("|")[0]
+    assert '"status":"live"' in texts.split("|")[1]
+    assert stopped
+    assert requested
+
+
+def test_stop_with_nothing_running_returns_false() -> None:
+    assert asyncio.run(request_stop(free_port())) is False
+
+
+def test_hub_refuses_a_non_state() -> None:
+    with pytest.raises(ValueError, match="overlay state"):
+        Hub().publish({"hello": "world"})

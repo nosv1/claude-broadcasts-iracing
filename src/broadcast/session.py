@@ -1,0 +1,168 @@
+"""The session info iRacing publishes as YAML: track, drivers, classes, and the sessions in the event.
+
+Live reads get the sections already parsed by pyirsdk; recordings hold iRacing's raw YAML, which can be cp1252 with
+unquoted names (a name like `Bob: The Builder` breaks a YAML parser), so `parse_session_yaml` repairs that first.
+"""
+
+import re
+from collections.abc import Mapping
+from dataclasses import dataclass
+
+import yaml
+
+from broadcast.telemetry import BadDataError
+
+MAX_SESSION_INFO_BYTES = 4 * 1024 * 1024
+DEFAULT_LAP_SECONDS = 90.0
+
+# Free-text fields iRacing writes unquoted; quoting them keeps a stray colon or `#` from breaking the parse.
+_FREE_TEXT = re.compile(r"^(?P<key>\s*(?:DriverSetupName|UserName|TeamName|AbbrevName|Initials): )(?P<value>.+)$", re.M)
+
+
+@dataclass(frozen=True, slots=True)
+class Driver:
+    """One car's driver. `short` is the tower name ("N. Osbaldeston"); `surname` is for popups."""
+
+    idx: int
+    short: str
+    surname: str
+    class_id: int
+    class_name: str
+    class_color: str
+    irating: int
+    est_lap: float
+
+
+@dataclass(frozen=True, slots=True)
+class SessionInfo:
+    """What the overlay needs from the session YAML. `laps` is None for a timed session."""
+
+    track: str
+    player_idx: int
+    drivers: Mapping[int, Driver]
+    types: Mapping[int, str]
+    laps: Mapping[int, int | None]
+
+    def is_race(self, session_num: int) -> bool:
+        """True when this session number is a race."""
+        return self.types.get(session_num, "") == "Race"
+
+    @property
+    def multiclass(self) -> bool:
+        """True when the field has more than one car class."""
+        return len({d.class_id for d in self.drivers.values()}) > 1
+
+
+def _quote(match: re.Match[str]) -> str:
+    value = match.group("value").strip()
+    if len(value) >= 2 and value[0] == value[-1] == '"':
+        return match.group(0)
+    escaped = value.replace("\\", "\\\\").replace('"', '\\"')
+    return f'{match.group("key")}"{escaped}"'
+
+
+def parse_session_yaml(raw: bytes) -> dict[str, object]:
+    """Parse iRacing's raw session YAML. Raises BadDataError when it is too big or isn't a YAML mapping."""
+    if len(raw) > MAX_SESSION_INFO_BYTES:
+        raise BadDataError(f"session info is {len(raw)} bytes, over the {MAX_SESSION_INFO_BYTES} cap")
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        text = raw.decode("cp1252", errors="replace")
+    try:
+        data = yaml.safe_load(_FREE_TEXT.sub(_quote, text.rstrip("\x00")))
+    except yaml.YAMLError as err:
+        raise BadDataError(f"session info is not valid YAML: {err}") from err
+    if not isinstance(data, dict):
+        raise BadDataError("session info is not a YAML mapping")
+    return {str(k): v for k, v in data.items()}
+
+
+def _section(data: Mapping[str, object], name: str) -> Mapping[str, object]:
+    section = data.get(name)
+    if not isinstance(section, Mapping):
+        raise BadDataError(f"session info has no {name} section")
+    return section
+
+
+def _int_field(entry: Mapping[str, object], name: str, default: int) -> int:
+    value = entry.get(name, default)
+    return value if isinstance(value, int) and not isinstance(value, bool) else default
+
+
+_SUFFIXES = frozenset({"jr", "jr.", "sr", "sr.", "ii", "iii", "iv"})
+
+
+def _names(user_name: str) -> tuple[str, str]:
+    """("N. Osbaldeston", "Osbaldeston"). Digits iRacing adds to tell twins apart ("Smith55") are dropped."""
+    parts = [p.rstrip("0123456789") for p in user_name.split()]
+    parts = [p for p in parts if p]
+    if not parts:
+        return "Driver", "Driver"
+    if len(parts) == 1:
+        return parts[0], parts[0]
+    named = [p for p in parts[1:] if p.lower() not in _SUFFIXES] or parts[1:]
+    return f"{parts[0][0]}. {' '.join(parts[1:])}", named[-1]
+
+
+def _color(raw: object) -> str:
+    """CarClassColor: YAML reads 0xffda59 as an integer; a quoted one stays text."""
+    if isinstance(raw, int) and not isinstance(raw, bool) and 0 <= raw <= 0xFFFFFF:
+        return f"#{raw:06x}"
+    text = str(raw)
+    if re.fullmatch(r"0x[0-9a-fA-F]{1,6}", text):
+        return "#" + text[2:].rjust(6, "0").lower()
+    return "#ffffff"
+
+
+def _driver(entry: Mapping[str, object]) -> Driver | None:
+    if _int_field(entry, "CarIsPaceCar", 0) == 1 or _int_field(entry, "IsSpectator", 0) == 1:
+        return None
+    idx = _int_field(entry, "CarIdx", -1)
+    if not 0 <= idx < 64:
+        return None
+    short, surname = _names(str(entry.get("UserName", "")))
+    est = entry.get("CarClassEstLapTime")
+    return Driver(
+        idx=idx,
+        short=short,
+        surname=surname,
+        class_id=_int_field(entry, "CarClassID", 0),
+        class_name=str(entry.get("CarClassShortName") or entry.get("CarScreenNameShort") or ""),
+        class_color=_color(entry.get("CarClassColor", "")),
+        irating=max(_int_field(entry, "IRating", 0), 1),
+        est_lap=float(est) if isinstance(est, int | float) and est > 0 else DEFAULT_LAP_SECONDS,
+    )
+
+
+def _sessions(data: Mapping[str, object]) -> tuple[dict[int, str], dict[int, int | None]]:
+    sessions = _section(data, "SessionInfo").get("Sessions")
+    if not isinstance(sessions, list):
+        raise BadDataError("session info has no Sessions list")
+    types: dict[int, str] = {}
+    laps: dict[int, int | None] = {}
+    for entry in sessions[:16]:
+        if not isinstance(entry, Mapping):
+            continue
+        num = _int_field(entry, "SessionNum", -1)
+        types[num] = str(entry.get("SessionType", ""))
+        count = entry.get("SessionLaps")
+        laps[num] = count if isinstance(count, int) and count > 0 else None
+    return types, laps
+
+
+def session_from_dict(data: Mapping[str, object]) -> SessionInfo:
+    """Build SessionInfo from parsed YAML (or pyirsdk's sections). Raises BadDataError when a section is missing."""
+    driver_info = _section(data, "DriverInfo")
+    entries = driver_info.get("Drivers")
+    if not isinstance(entries, list):
+        raise BadDataError("session info has no Drivers list")
+    drivers = {d.idx: d for d in (_driver(e) for e in entries[:64] if isinstance(e, Mapping)) if d is not None}
+    types, laps = _sessions(data)
+    return SessionInfo(
+        track=str(_section(data, "WeekendInfo").get("TrackDisplayName", "")),
+        player_idx=_int_field(driver_info, "DriverCarIdx", -1),
+        drivers=drivers,
+        types=types,
+        laps=laps,
+    )

@@ -1,0 +1,339 @@
+// Mo v0 overlay page: connects to the Python websocket and draws what it sends. Python decides everything (order,
+// gaps, which popup and for how long); this page only draws, and only when something changed. If the socket drops
+// or a message is malformed, the page hides itself rather than show stale or broken data (CLAUDE.md, rule 5).
+"use strict";
+
+/**
+ * @typedef {{kind: "car", pos: string, name: string, gap: string, delta: number, me: boolean, fight: boolean,
+ *   pit: boolean, ir: boolean}} CarRow
+ * @typedef {{kind: "gap", text: string}} SkipRow
+ * @typedef {{name: string, color: string, leader: string, gap: string}} ClassRow
+ * @typedef {{header: string, label: string, rows: (CarRow | SkipRow)[], classes: ClassRow[], foot: string,
+ *   ir: string | null}} Tower
+ * @typedef {{id: number, kind: string, style: string, tag: string, title: string, detail: string, line: string}} Popup
+ * @typedef {{status: string, tower: Tower | null, popup: Popup | null}} State
+ */
+
+// One block instead of an IIFE: its declarations stay out of the global scope, and each function is held to the
+// 60-line limit on its own.
+{
+  const PROTOCOL = 1;
+  const DEFAULT_WS = "ws://127.0.0.1:8765";
+  const RETRY_MS = 2000;
+  const MAX_RETRIES = 100000; // about 55 hours of retrying every 2 s: longer than any stream
+  const OFFLINE_AFTER_MS = 3000;
+  const MAX_ROWS = 40;
+  const MAX_CLASSES = 8;
+  const MAX_TEXT = 200;
+  const COLOR = /^#[0-9a-f]{6}$/;
+
+  const towerEl = document.getElementById("tower");
+  const popEl = document.getElementById("pop");
+  if (!towerEl || !popEl) {
+    throw new Error("overlay: #tower or #pop is missing from the page");
+  }
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /** Page state shared by the socket handlers and the renderers: what is on screen now. */
+  const shown = {
+    towerText: "null",
+    /** @type {number} */ popupId: -1,
+    /** @type {Animation | null} */ popAnim: null,
+    /** @type {number} */ offlineTimer: 0,
+  };
+
+  // ---------- Reading messages: every field is checked before it reaches the page. ----------
+
+  /** @param {unknown} v @returns {v is Record<string, unknown>} */
+  function isObject(v) {
+    return typeof v === "object" && v !== null && !Array.isArray(v);
+  }
+
+  /** @param {Record<string, unknown>} o @param {string} key @returns {string | null} */
+  function text(o, key) {
+    const v = o[key];
+    return typeof v === "string" && v.length <= MAX_TEXT ? v : null;
+  }
+
+  /** @param {unknown} raw @returns {CarRow | SkipRow | null} */
+  function readRow(raw) {
+    if (!isObject(raw)) { return null; }
+    if (raw.kind === "gap") {
+      const t = text(raw, "text");
+      return t === null ? null : { kind: "gap", text: t };
+    }
+    const pos = text(raw, "pos");
+    const name = text(raw, "name");
+    const gap = text(raw, "gap");
+    if (raw.kind !== "car" || pos === null || name === null || gap === null || typeof raw.delta !== "number") {
+      return null;
+    }
+    return { kind: "car", pos, name, gap, delta: raw.delta, me: raw.me === true, fight: raw.fight === true,
+      pit: raw.pit === true, ir: raw.ir === true };
+  }
+
+  /** @param {unknown} raw @returns {ClassRow | null} */
+  function readClass(raw) {
+    if (!isObject(raw)) { return null; }
+    const name = text(raw, "name");
+    const color = text(raw, "color");
+    const leader = text(raw, "leader");
+    const gap = text(raw, "gap");
+    if (name === null || color === null || !COLOR.test(color) || leader === null || gap === null) { return null; }
+    return { name, color, leader, gap };
+  }
+
+  /** @param {unknown[]} raw @returns {(CarRow | SkipRow)[] | null} */
+  function readRows(raw) {
+    /** @type {(CarRow | SkipRow)[]} */
+    const rows = [];
+    for (const r of raw.slice(0, MAX_ROWS)) {
+      const row = readRow(r);
+      if (row === null) { return null; }
+      rows.push(row);
+    }
+    return rows;
+  }
+
+  /** The footer's iRating estimate: a string, null for none, undefined when malformed.
+   * @param {Record<string, unknown>} raw @returns {string | null | undefined} */
+  function readIr(raw) {
+    if (raw.ir === null) { return null; }
+    return text(raw, "ir") ?? undefined;
+  }
+
+  /** @param {unknown} raw @returns {Tower | null} */
+  function readTower(raw) {
+    if (!isObject(raw) || !Array.isArray(raw.rows) || !Array.isArray(raw.classes)) { return null; }
+    const header = text(raw, "header");
+    const label = text(raw, "label");
+    const foot = text(raw, "foot");
+    const ir = readIr(raw);
+    const rows = readRows(raw.rows);
+    if (header === null || label === null || foot === null || ir === undefined || rows === null) { return null; }
+    return { header, label, rows, classes: readClasses(raw.classes), foot, ir };
+  }
+
+  /** Other classes' leaders; a malformed one is left out rather than hiding the tower.
+   * @param {unknown[]} raw @returns {ClassRow[]} */
+  function readClasses(raw) {
+    /** @type {ClassRow[]} */
+    const classes = [];
+    for (const c of raw.slice(0, MAX_CLASSES)) {
+      const cls = readClass(c);
+      if (cls !== null) { classes.push(cls); }
+    }
+    return classes;
+  }
+
+  /** @param {unknown} raw @returns {Popup | null} */
+  function readPopup(raw) {
+    if (!isObject(raw) || typeof raw.id !== "number") { return null; }
+    const fields = ["kind", "style", "tag", "title", "detail", "line"].map((k) => text(raw, k));
+    const [kind, style, tag, title, detail, line] = fields;
+    if (kind == null || style == null || tag == null || title == null || detail == null || line == null) {
+      return null;
+    }
+    return { id: raw.id, kind, style, tag, title, detail, line };
+  }
+
+  /** @param {string} message @returns {State | null} */
+  function readState(message) {
+    let raw;
+    try {
+      raw = JSON.parse(message);
+    } catch (err) {
+      console.warn("overlay: message is not JSON", err);
+      return null;
+    }
+    if (!isObject(raw) || raw.v !== PROTOCOL || (raw.status !== "live" && raw.status !== "offline")) { return null; }
+    return readParts(raw.status, raw);
+  }
+
+  /** @param {string} status @param {Record<string, unknown>} raw @returns {State | null} */
+  function readParts(status, raw) {
+    const tower = raw.tower === null ? null : readTower(raw.tower);
+    const popup = raw.popup === null ? null : readPopup(raw.popup);
+    if ((raw.tower !== null && tower === null) || (raw.popup !== null && popup === null)) { return null; }
+    return { status, tower, popup };
+  }
+
+  // ---------- Drawing. ----------
+
+  /** @param {string} tag @param {string | null} cls @param {string} [content] @returns {HTMLElement} */
+  function el(tag, cls, content) {
+    const e = document.createElement(tag);
+    if (cls) { e.className = cls; }
+    if (content !== undefined) { e.textContent = content; }
+    return e;
+  }
+
+  /** @param {CarRow} row @returns {HTMLElement} */
+  function carRow(row) {
+    const flags = [row.me ? "me" : "", row.fight ? "fight" : "", row.ir ? "ir" : ""].filter(Boolean).join(" ");
+    const e = el("div", "row" + (flags ? " " + flags : ""));
+    const delta = row.delta > 0 ? "▲" + String(row.delta) : row.delta < 0 ? "▼" + String(-row.delta) : "";
+    const deltaCls = row.delta > 0 ? "d up" : row.delta < 0 ? "d dn" : "d";
+    e.append(el("span", "p", row.pos), el("span", "n", row.name), el("span", row.pit ? "g pit" : "g", row.gap),
+      el("span", deltaCls, delta));
+    return e;
+  }
+
+  /** @param {ClassRow} cls @returns {HTMLElement} */
+  function classRow(cls) {
+    const e = el("div", "cls");
+    const chip = el("i", null);
+    chip.style.background = cls.color;
+    e.append(chip, el("b", null, cls.name), el("span", "n", cls.leader), el("span", "g", cls.gap));
+    return e;
+  }
+
+  /** @param {HTMLElement} target @param {Tower} tower */
+  function drawTower(target, tower) {
+    const head = el("div", "thead");
+    head.append(el("span", null, tower.header), el("small", null, tower.label));
+    /** @type {HTMLElement[]} */
+    const nodes = [head];
+    for (const row of tower.rows) {
+      nodes.push(row.kind === "car" ? carRow(row) : el("div", "skip", row.text));
+    }
+    for (const cls of tower.classes) { nodes.push(classRow(cls)); }
+    const foot = el("div", "tfoot");
+    foot.append(el("span", null, tower.foot));
+    if (tower.ir !== null) { foot.append(el("b", null, tower.ir)); }
+    nodes.push(foot);
+    target.replaceChildren(...nodes);
+  }
+
+  /** @param {HTMLElement} target @param {Popup} popup */
+  function fillPopup(target, popup) {
+    target.className = popup.style === "radio" ? "pop radio" : "pop";
+    target.dataset.kind = popup.kind;
+    if (popup.style === "radio") {
+      const tag = el("div", "pop-tag");
+      const wave = el("span", "wave");
+      for (let i = 0; i < 5; i += 1) { wave.append(el("b", null)); }
+      tag.append(wave, "SOMA");
+      target.replaceChildren(tag, el("div", "pop-line", "“" + popup.line + "”"), el("div", "pop-detail", popup.tag));
+      return;
+    }
+    target.replaceChildren(el("div", "pop-tag", popup.tag), el("div", "pop-title", popup.title),
+      el("div", "pop-detail", popup.detail));
+  }
+
+  /** @param {HTMLElement} target @param {boolean} entering */
+  function animatePop(target, entering) {
+    if (shown.popAnim) { shown.popAnim.cancel(); }
+    if (reduceMotion) {
+      target.hidden = !entering;
+      return;
+    }
+    const off = { transform: "translateX(-3rem)", opacity: 0 };
+    const on = { transform: "none", opacity: 1 };
+    const anim = target.animate(entering ? [off, on] : [on, { opacity: 0 }],
+      { duration: entering ? 450 : 300, easing: "cubic-bezier(.2,.8,.2,1)" });
+    if (!entering) { anim.onfinish = () => { target.hidden = true; }; }
+    shown.popAnim = anim;
+  }
+
+  /** @param {Popup | null} popup */
+  function showPopup(popup) {
+    if (!popEl) { return; }
+    if (popup === null) {
+      if (shown.popupId !== -1) {
+        shown.popupId = -1;
+        animatePop(popEl, false);
+      }
+      return;
+    }
+    if (popup.id === shown.popupId) { return; }
+    shown.popupId = popup.id;
+    fillPopup(popEl, popup);
+    popEl.hidden = false;
+    animatePop(popEl, true);
+  }
+
+  /** @param {State} state */
+  function apply(state) {
+    document.body.classList.toggle("offline", state.status !== "live");
+    const towerText = JSON.stringify(state.tower);
+    if (towerEl && towerText !== shown.towerText) {
+      shown.towerText = towerText;
+      if (state.tower === null) { towerEl.replaceChildren(); } else { drawTower(towerEl, state.tower); }
+    }
+    showPopup(state.popup);
+  }
+
+  /** @type {State} */
+  const OFFLINE = { status: "offline", tower: null, popup: null };
+
+  // ---------- The socket. ----------
+
+  /** Open the socket; after a drop, a timer opens a fresh one (no recursion on the stack).
+   * @param {string} url @param {number} attempt */
+  function connect(url, attempt) {
+    if (attempt > MAX_RETRIES) {
+      console.error("overlay: gave up reconnecting to", url);
+      return;
+    }
+    const ws = new WebSocket(url);
+    let opened = false;
+    ws.addEventListener("open", () => { opened = true; });
+    ws.addEventListener("message", (event) => {
+      const state = typeof event.data === "string" ? readState(event.data) : null;
+      if (state === null) {
+        console.warn("overlay: ignored a malformed message");
+        return;
+      }
+      window.clearTimeout(shown.offlineTimer);
+      apply(state);
+    });
+    ws.addEventListener("close", () => {
+      window.clearTimeout(shown.offlineTimer);
+      shown.offlineTimer = window.setTimeout(() => { apply(OFFLINE); }, OFFLINE_AFTER_MS);
+      window.setTimeout(() => { connect(url, opened ? 1 : attempt + 1); }, RETRY_MS);
+    });
+  }
+
+  // ---------- Sample data for ?demo=short|radio (checking the layout without Python). ----------
+
+  /** @param {Partial<CarRow> & {pos: string, name: string, gap: string}} fields @returns {CarRow} */
+  function demoRow(fields) {
+    return { kind: "car", delta: 0, me: false, fight: false, pit: false, ir: false, ...fields };
+  }
+
+  /** @param {string} style @returns {State} */
+  function demoState(style) {
+    /** @type {(CarRow | SkipRow)[]} */
+    const rows = [
+      demoRow({ pos: "1", name: "M. Okafor", gap: "Leader" }),
+      demoRow({ pos: "2", name: "J. Lindqvist", gap: "+1.3" }),
+      demoRow({ pos: "3", name: "A. Ferreira", gap: "+0.5", delta: 1 }),
+      { kind: "gap", text: "+14.2" },
+      demoRow({ pos: "9", name: "T. Nakamura", gap: "+2.2", delta: -1, ir: true }),
+      { kind: "gap", text: "+8.6" },
+      demoRow({ pos: "13", name: "R. Haddad", gap: "+0.3", fight: true }),
+      demoRow({ pos: "14", name: "D. Kowalski", gap: "+0.3", fight: true }),
+      demoRow({ pos: "15", name: "S. Brennan", gap: "+2.9", delta: 2 }),
+      demoRow({ pos: "16", name: "C. Seagraves", gap: "+1.1", delta: 3, me: true }),
+      demoRow({ pos: "17", name: "L. Moreau", gap: "PIT", delta: -2, pit: true }),
+      demoRow({ pos: "18", name: "K. Adeyemi", gap: "+0.6" }),
+      demoRow({ pos: "19", name: "P. Ivers", gap: "+1.8", delta: -1 }),
+    ];
+    return { status: "live", popup: { id: 1, kind: "catching", style, tag: "CATCHING", title: "P15 Brennan",
+      detail: "0.4 s/lap faster · caught in ~3 laps",
+      line: "Brennan, P15, 1.1 ahead. You're 0.4 a lap quicker. About 3 laps." },
+    tower: { header: "Lap 8 · 6:12 left", label: "INTERVAL", rows,
+      classes: [{ name: "GT3", color: "#ffb400", leader: "E. Varga", gap: "23.4 ahead" }],
+      foot: "Oulton Park Circuit", ir: "iR +34" } };
+  }
+
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("bg") === "1") { document.body.classList.add("bg"); }
+  const demo = params.get("demo");
+  if (demo === "short" || demo === "radio") {
+    apply(demoState(demo));
+  } else {
+    connect(params.get("ws") ?? DEFAULT_WS, 1);
+  }
+}

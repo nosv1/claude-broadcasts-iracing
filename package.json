@@ -1,0 +1,17 @@
+{
+  "name": "broadcast-overlay",
+  "private": true,
+  "type": "module",
+  "description": "Lint and type checks for the overlay page (the page itself has no build step)",
+  "scripts": {
+    "lint": "eslint --max-warnings 0 .",
+    "types": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.14.0",
+    "globals": "17.13.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.72.1"
+  }
+}

@@ -1,0 +1,69 @@
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "broadcast"
+version = "0.1.0"
+description = "Stream overlay for iRacing: telemetry to a websocket to an OBS browser source"
+requires-python = ">=3.14"
+dependencies = [
+    "pyirsdk>=1.3.7",
+    "pyyaml>=6.0.4",
+    "websockets>=17.4",
+]
+
+[project.scripts]
+broadcast = "broadcast.cli:main"
+
+[dependency-groups]
+dev = [
+    "mypy==2.4.1",
+    "pytest>=9.2.0",
+    "ruff==0.17.3",
+    "types-pyyaml>=6.0.12.20261122",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+# The coding standard's Ruff settings (nosv1/nosv1 standard/ruff.toml), zero findings.
+[tool.ruff]
+line-length = 120
+target-version = "py314"
+
+[tool.ruff.lint]
+# Each family is here for a rule in CODING.md; style-only families (docstrings, quotes, commas) are taste.
+select = ["E", "W", "F", "I", "N", "UP", "B", "A", "BLE", "C4", "C90", "S", "ANN", "ARG", "RET", "SIM", "TRY", "PERF", "PL", "PT", "RUF", "ERA", "PGH", "ISC", "PIE", "SLF", "EM", "DTZ", "TID", "TC"]
+# PLR2004 magic numbers, TRY003/EM long messages: taste. PT009/PT027: unittest asserts are allowed.
+ignore = ["PLR2004", "TRY003", "EM101", "EM102", "E501", "PT009", "PT027"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR0913", "SLF001"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pylint]
+max-args = 4
+max-positional-args = 4
+max-statements = 50
+max-branches = 12
+max-returns = 6
+max-nested-blocks = 4
+
+# The coding standard's mypy settings (nosv1/nosv1 standard/mypy.ini).
+[tool.mypy]
+files = ["src", "tests", "tools"]
+strict = true
+warn_unreachable = true
+extra_checks = true
+enable_error_code = ["possibly-undefined", "redundant-expr", "truthy-bool", "truthy-iterable", "ignore-without-code", "unused-awaitable", "redundant-self"]
+
+[[tool.mypy.overrides]]
+# pyirsdk ships no type information (no stubs, no py.typed)
+module = ["irsdk"]
+ignore_missing_imports = true
