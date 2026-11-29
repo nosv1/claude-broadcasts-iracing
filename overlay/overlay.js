@@ -5,7 +5,7 @@
 
 /**
  * @typedef {{kind: "car", pos: string, name: string, gap: string, delta: number, me: boolean, fight: boolean,
- *   pit: boolean, ir: boolean}} CarRow
+ *   pit: boolean, ir: boolean, mark: string | null, wet: boolean}} CarRow
  * @typedef {{kind: "gap", text: string}} SkipRow
  * @typedef {{name: string, color: string, leader: string, gap: string}} ClassRow
  * @typedef {{header: string, label: string, rows: (CarRow | SkipRow)[], classes: ClassRow[], foot: string,
@@ -26,6 +26,7 @@
   const MAX_CLASSES = 8;
   const MAX_TEXT = 200;
   const COLOR = /^#[0-9a-f]{6}$/;
+  const MARKS = new Set(["black", "slow", "repair", "tow", "dq"]);
 
   const towerEl = document.getElementById("tower");
   const popEl = document.getElementById("pop");
@@ -69,7 +70,14 @@
       return null;
     }
     return { kind: "car", pos, name, gap, delta: raw.delta, me: raw.me === true, fight: raw.fight === true,
-      pit: raw.pit === true, ir: raw.ir === true };
+      pit: raw.pit === true, ir: raw.ir === true, mark: readMark(raw), wet: raw.wet === true };
+  }
+
+  /** A driver's mark (black, slow, repair, tow, dq), or null; anything else is ignored rather than drawn.
+   * @param {Record<string, unknown>} raw @returns {string | null} */
+  function readMark(raw) {
+    const mark = text(raw, "mark");
+    return mark !== null && MARKS.has(mark) ? mark : null;
   }
 
   /** @param {unknown} raw @returns {ClassRow | null} */
@@ -168,14 +176,22 @@
     return e;
   }
 
+  /** ▲2 / ▼1 / nothing, and its class. @param {number} delta @returns {[string, string]} */
+  function deltaParts(delta) {
+    if (delta > 0) { return ["▲" + String(delta), "d up"]; }
+    if (delta < 0) { return ["▼" + String(-delta), "d dn"]; }
+    return ["", "d"];
+  }
+
   /** @param {CarRow} row @returns {HTMLElement} */
   function carRow(row) {
     const flags = [row.me ? "me" : "", row.fight ? "fight" : "", row.ir ? "ir" : ""].filter(Boolean).join(" ");
     const e = el("div", "row" + (flags ? " " + flags : ""));
-    const delta = row.delta > 0 ? "▲" + String(row.delta) : row.delta < 0 ? "▼" + String(-row.delta) : "";
-    const deltaCls = row.delta > 0 ? "d up" : row.delta < 0 ? "d dn" : "d";
-    e.append(el("span", "p", row.pos), el("span", "n", row.name), el("span", row.pit ? "g pit" : "g", row.gap),
-      el("span", deltaCls, delta));
+    const [delta, deltaCls] = deltaParts(row.delta);
+    const name = el("span", "n", row.name);
+    if (row.wet) { name.append(el("b", "wet", "W")); }
+    const gapCls = row.mark !== null ? "g mk mk-" + row.mark : row.pit ? "g pit" : "g";
+    e.append(el("span", "p", row.pos), name, el("span", gapCls, row.gap), el("span", deltaCls, delta));
     return e;
   }
 
@@ -305,7 +321,7 @@
 
   /** @param {Partial<CarRow> & {pos: string, name: string, gap: string}} fields @returns {CarRow} */
   function demoRow(fields) {
-    return { kind: "car", delta: 0, me: false, fight: false, pit: false, ir: false, ...fields };
+    return { kind: "car", delta: 0, me: false, fight: false, pit: false, ir: false, mark: null, wet: false, ...fields };
   }
 
   /** @param {string} style @returns {State} */
@@ -318,20 +334,20 @@
       { kind: "gap", text: "+14.2" },
       demoRow({ pos: "9", name: "T. Nakamura", gap: "+2.2", delta: -1, ir: true }),
       { kind: "gap", text: "+8.6" },
-      demoRow({ pos: "13", name: "R. Haddad", gap: "+0.3", fight: true }),
+      demoRow({ pos: "13", name: "R. Haddad", gap: "+0.3", fight: true, wet: true }),
       demoRow({ pos: "14", name: "D. Kowalski", gap: "+0.3", fight: true }),
       demoRow({ pos: "15", name: "S. Brennan", gap: "+2.9", delta: 2 }),
       demoRow({ pos: "16", name: "C. Seagraves", gap: "+1.1", delta: 3, me: true }),
       demoRow({ pos: "17", name: "L. Moreau", gap: "PIT", delta: -2, pit: true }),
-      demoRow({ pos: "18", name: "K. Adeyemi", gap: "+0.6" }),
-      demoRow({ pos: "19", name: "P. Ivers", gap: "+1.8", delta: -1 }),
+      demoRow({ pos: "18", name: "K. Adeyemi", gap: "SLOW", mark: "slow" }),
+      demoRow({ pos: "19", name: "P. Ivers", gap: "REPAIR", delta: -1, mark: "repair" }),
     ];
     return { status: "live", popup: { id: 1, kind: "catching", style, tag: "CATCHING", title: "P15 Brennan",
       detail: "0.4 s/lap faster · caught in ~3 laps",
       line: "Brennan, P15, 1.1 ahead. You're 0.4 a lap quicker. About 3 laps." },
     tower: { header: "Lap 8 · 6:12 left", label: "INTERVAL", rows,
       classes: [{ name: "GT3", color: "#ffb400", leader: "E. Varga", gap: "23.4 ahead" }],
-      foot: "Oulton Park Circuit", ir: "iR +34" } };
+      foot: "Lightly wet · rain", ir: "iR +34" } };
   }
 
   const params = new URLSearchParams(window.location.search);

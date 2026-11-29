@@ -27,6 +27,15 @@ FRAME_VARS: tuple[str, ...] = (
     "CarIdxTrackSurface",
     "CarIdxBestLapTime",
     "CarIdxLastLapTime",
+    "CarIdxSessionFlags",
+    "CarIdxTireCompound",
+    "PlayerCarTowTime",
+    "TrackWetness",
+    "Precipitation",
+    "WeatherDeclaredWet",
+    "AirTemp",
+    "TrackTempCrew",
+    "DisplayUnits",
 )
 
 # irsdk SessionState values.
@@ -41,7 +50,18 @@ FLAG_YELLOW_WAVING = 0x0100
 FLAG_CAUTION = 0x4000
 FLAG_CAUTION_WAVING = 0x8000
 
+# irsdk CarIdxSessionFlags bits (per car).
+CAR_BLACK = 0x010000
+CAR_DISQUALIFIED = 0x020000
+CAR_FURLED = 0x080000  # a furled black flag: a warning when brief, a slowdown penalty being served when it lasts
+CAR_REPAIR = 0x100000  # the meatball: must pit for repairs
+
+# irsdk CarIdxTrackSurface values.
 SURFACE_NOT_IN_WORLD = -1
+SURFACE_OFF_TRACK = 0
+SURFACE_IN_PIT_STALL = 1
+SURFACE_APPROACHING_PITS = 2
+SURFACE_ON_TRACK = 3
 
 
 class BadDataError(ValueError):
@@ -59,9 +79,16 @@ class Car:
     position: int
     est_time: float
     on_pit_road: bool
-    in_world: bool
+    surface: int
     best_lap: float
     last_lap: float
+    flags: int
+    tire: int
+
+    @property
+    def in_world(self) -> bool:
+        """False while the car is in the garage, disconnected, or between a tow and its pit stall."""
+        return self.surface != SURFACE_NOT_IN_WORLD
 
     @property
     def progress(self) -> float:
@@ -69,6 +96,18 @@ class Car:
         if not self.in_world or self.lap < 0 or self.lap_pct < 0:
             return -1.0
         return self.lap + self.lap_pct
+
+
+@dataclass(frozen=True, slots=True)
+class Weather:
+    """Track and sky. `wetness` is irsdk's 0-7 scale (1 dry ... 7 extremely wet; 0 unknown); `precipitation` is 0-1."""
+
+    wetness: int
+    precipitation: float
+    declared_wet: bool
+    air_c: float
+    track_c: float
+    metric: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -82,6 +121,8 @@ class Frame:
     flags: int
     time_remain: float
     player_idx: int
+    tow_s: float
+    weather: Weather
     cars: tuple[Car, ...]
 
     def car(self, idx: int) -> Car | None:
@@ -138,8 +179,9 @@ def _cars(values: Mapping[str, object]) -> tuple[Car, ...]:
     lap, done = _ints(values, "CarIdxLap"), _ints(values, "CarIdxLapCompleted")
     pct, pos = _floats(values, "CarIdxLapDistPct"), _ints(values, "CarIdxPosition")
     est, pit = _floats(values, "CarIdxEstTime"), _bools(values, "CarIdxOnPitRoad")
-    surface = _ints(values, "CarIdxTrackSurface")
+    surface, flags = _ints(values, "CarIdxTrackSurface"), _ints(values, "CarIdxSessionFlags")
     best, last = _floats(values, "CarIdxBestLapTime"), _floats(values, "CarIdxLastLapTime")
+    tire = _ints(values, "CarIdxTireCompound")
     return tuple(
         Car(
             idx=i,
@@ -149,11 +191,27 @@ def _cars(values: Mapping[str, object]) -> tuple[Car, ...]:
             position=pos[i],
             est_time=est[i],
             on_pit_road=pit[i],
-            in_world=surface[i] != SURFACE_NOT_IN_WORLD,
+            surface=surface[i],
             best_lap=best[i],
             last_lap=last[i],
+            flags=flags[i],
+            tire=tire[i],
         )
         for i in range(MAX_CARS)
+    )
+
+
+def _weather(values: Mapping[str, object]) -> Weather:
+    declared = values.get("WeatherDeclaredWet")
+    if not isinstance(declared, bool):
+        raise BadDataError(f"WeatherDeclaredWet is not a boolean: {declared!r}")
+    return Weather(
+        wetness=_integer(values, "TrackWetness"),
+        precipitation=_number(values, "Precipitation"),
+        declared_wet=declared,
+        air_c=_number(values, "AirTemp"),
+        track_c=_number(values, "TrackTempCrew"),
+        metric=_integer(values, "DisplayUnits") == 1,
     )
 
 
@@ -169,6 +227,8 @@ def frame_from_vars(values: Mapping[str, object]) -> Frame:
         flags=_integer(values, "SessionFlags"),
         time_remain=_number(values, "SessionTimeRemain"),
         player_idx=_integer(values, "PlayerCarIdx"),
+        tow_s=_number(values, "PlayerCarTowTime"),
+        weather=_weather(values),
         cars=_cars(values),
     )
     if frame.session_time < 0:

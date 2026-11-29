@@ -119,3 +119,20 @@ body[data-state="waiting"] .bug .live::before { background: var(--dim); }
    [hidden] attribute. */
 .row .p, .bug .ch, .thead span, .pop-title { font-variant-numeric: lining-nums tabular-nums; }
 .pop[hidden] { display: none; }
+
+/* Driver marks in the gap column, and wet tyres beside the name. */
+.row .g.mk { font-size: .7rem; font-weight: 800; letter-spacing: .08em; padding: .1rem .35rem; border-radius: .2rem; }
+.row .g.mk-black { background: #000; color: #fff; box-shadow: 0 0 0 1px rgba(255, 255, 255, .35); }
+.row .g.mk-slow { background: #000; color: #f2994a; }
+.row .g.mk-repair { background: #000; color: #fff; }
+.row .g.mk-repair::before { content: ""; display: inline-block; width: .5rem; height: .5rem; margin-right: .3rem;
+  border-radius: 50%; background: #f2701e; vertical-align: .02rem; }
+.row .g.mk-tow { color: #f2c14e; }
+.row .g.mk-dq { background: var(--down); color: #fff; }
+.row .n .wet { display: inline-block; margin-left: .35rem; padding: 0 .25rem; font-size: .58rem; font-weight: 800;
+  line-height: 1.5; color: #fff; background: #2f7de1; border-radius: .2rem; vertical-align: .1rem; }
+.pop[data-kind="black"] .pop-tag, .pop[data-kind="dq"] .pop-tag { color: var(--txt); }
+.pop[data-kind="slow"] .pop-tag, .pop[data-kind="repair"] .pop-tag { color: #f2994a; }
+.pop[data-kind="tow"] .pop-tag { color: #f2c14e; }
+.pop[data-kind="weather"] .pop-tag { color: #6fb1ff; }
+.pop-detail:empty { display: none; }

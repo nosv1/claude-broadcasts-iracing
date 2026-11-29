@@ -19,6 +19,7 @@ from broadcast.telemetry import (
     STATE_RACING,
 )
 from broadcast.tower import lap_time_text
+from broadcast.weather import weather_text
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -254,6 +255,7 @@ class PitWatch:
         self._entered: dict[int, float] = {}
         self._stopped: dict[int, float] = {}
         self._pct: dict[int, float] = {}
+        self._tire_in: dict[int, int] = {}
         self._last_time = 0.0
 
     def update(self, field: Field) -> list[Popup]:
@@ -276,6 +278,7 @@ class PitWatch:
         if car.on_pit_road and car.in_world:
             if idx not in self._entered and car.lap_completed >= 1:
                 self._entered[idx], self._stopped[idx] = field.frame.session_time, 0.0
+                self._tire_in[idx] = car.tire
             elif idx in self._entered and abs(car.lap_pct - self._pct.get(idx, -1.0)) < self.STILL_PCT:
                 self._stopped[idx] += step
             self._pct[idx] = car.lap_pct
@@ -289,6 +292,10 @@ class PitWatch:
         lane, stopped = times
         mine = field.me is not None and row.car.idx == field.me.car.idx
         how = f"stopped {stopped:.1f} s" if stopped >= 1.0 else f"{lane:.1f} s in the lane"
+        wet = field.info.wet_tires
+        was_wet, now_wet = self._tire_in.pop(row.car.idx, -1) in wet, row.car.tire in wet
+        if wet and was_wet != now_wet:
+            how += " · on wets" if now_wet else " · on slicks"
         return Popup(key=f"pit:{row.car.idx}", kind="pit",
                      priority=70 if mine else (45 if _near_me(field, row, 3) else 30),
                      tag="PIT STOP", title=f"{row.driver.surname} pits", detail=f"Rejoins P{row.pos} · {how}",
@@ -361,5 +368,6 @@ class FlagWatch:
 def _flag_popup(field: Field, words: tuple[str, str, str, str], priority: int) -> Popup:
     """`words` is (kind, tag, title, spoken line)."""
     kind, tag, title, line = words
-    return Popup(key=kind, kind=kind, priority=priority, tag=tag, title=title, detail=field.info.track, line=line,
+    detail = weather_text(field.frame.weather) if kind == "green" else ""
+    return Popup(key=kind, kind=kind, priority=priority, tag=tag, title=title, detail=detail, line=line,
                  created=field.frame.session_time, max_wait=10.0)

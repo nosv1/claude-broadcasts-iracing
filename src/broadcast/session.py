@@ -42,6 +42,9 @@ class SessionInfo:
     drivers: Mapping[int, Driver]
     types: Mapping[int, str]
     laps: Mapping[int, int | None]
+    grid: Mapping[int, int]  # CarIdx -> starting position in class (from qualifying); empty when there was none
+    wet_tires: frozenset[int]  # tire compound indexes that are wets (from the player's car)
+    team_race: bool
 
     def is_race(self, session_num: int) -> bool:
         """True when this session number is a race."""
@@ -115,13 +118,18 @@ def _color(raw: object) -> str:
     return "#ffffff"
 
 
-def _driver(entry: Mapping[str, object]) -> Driver | None:
+def _driver(entry: Mapping[str, object], *, team_race: bool) -> Driver | None:
+    """One entry; in team races the name is the team's (drivers change every stint)."""
     if _int_field(entry, "CarIsPaceCar", 0) == 1 or _int_field(entry, "IsSpectator", 0) == 1:
         return None
     idx = _int_field(entry, "CarIdx", -1)
     if not 0 <= idx < 64:
         return None
-    short, surname = _names(str(entry.get("UserName", "")))
+    team = str(entry.get("TeamName") or "").strip()
+    if team_race and team:
+        short, surname = team, team
+    else:
+        short, surname = _names(str(entry.get("UserName", "")))
     est = entry.get("CarClassEstLapTime")
     return Driver(
         idx=idx,
@@ -151,18 +159,51 @@ def _sessions(data: Mapping[str, object]) -> tuple[dict[int, str], dict[int, int
     return types, laps
 
 
+def _grid(data: Mapping[str, object]) -> dict[int, int]:
+    """Starting positions in class from QualifyResultsInfo (0-based there); empty when the event had no qualifying."""
+    section = data.get("QualifyResultsInfo")
+    results = section.get("Results") if isinstance(section, Mapping) else None
+    if not isinstance(results, list):
+        return {}
+    grid: dict[int, int] = {}
+    for entry in results[:64]:
+        if isinstance(entry, Mapping):
+            idx = _int_field(entry, "CarIdx", -1)
+            pos = _int_field(entry, "ClassPosition", _int_field(entry, "Position", -1))
+            if 0 <= idx < 64 and pos >= 0:
+                grid[idx] = pos + 1
+    return grid
+
+
+def _wet_tires(driver_info: Mapping[str, object]) -> frozenset[int]:
+    tires = driver_info.get("DriverTires")
+    if not isinstance(tires, list):
+        return frozenset()
+    return frozenset(
+        _int_field(t, "TireIndex", -1)
+        for t in tires[:16]
+        if isinstance(t, Mapping) and "wet" in str(t.get("TireCompoundType", "")).lower()
+    )
+
+
 def session_from_dict(data: Mapping[str, object]) -> SessionInfo:
     """Build SessionInfo from parsed YAML (or pyirsdk's sections). Raises BadDataError when a section is missing."""
     driver_info = _section(data, "DriverInfo")
     entries = driver_info.get("Drivers")
     if not isinstance(entries, list):
         raise BadDataError("session info has no Drivers list")
-    drivers = {d.idx: d for d in (_driver(e) for e in entries[:64] if isinstance(e, Mapping)) if d is not None}
+    weekend = _section(data, "WeekendInfo")
+    team_race = _int_field(weekend, "TeamRacing", 0) == 1
+    found = (_driver(e, team_race=team_race) for e in entries[:64] if isinstance(e, Mapping))
+    drivers = {d.idx: d for d in found if d is not None}
     types, laps = _sessions(data)
     return SessionInfo(
-        track=str(_section(data, "WeekendInfo").get("TrackDisplayName", "")),
+        track=str(weekend.get("TrackDisplayName", "")),
         player_idx=_int_field(driver_info, "DriverCarIdx", -1),
         drivers=drivers,
         types=types,
         laps=laps,
+        grid=_grid(data),
+        wet_tires=_wet_tires(driver_info),
+        team_race=team_race,
     )

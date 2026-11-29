@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 from broadcast.irating import break_even_position, change_at
 from broadcast.standings import Field, Gap, Standing, gap_between
 from broadcast.telemetry import STATE_CHECKERED, STATE_RACING
+from broadcast.weather import weather_text
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -31,6 +32,7 @@ class _View:
     grid: Mapping[int, int]
     fights: frozenset[int]
     ir_pos: int
+    marks: Mapping[int, str]
 
 
 def select_rows(count: int, me: int | None, ir_pos: int) -> list[int]:
@@ -74,8 +76,12 @@ def gap_text(gap: Gap) -> str:
 
 
 def _clock(seconds: float) -> str:
+    """6:12, or 5:32:10 for an endurance race."""
     whole = max(int(seconds), 0)
-    return f"{whole // 60}:{whole % 60:02d}"
+    hours, rest = divmod(whole, 3600)
+    if hours:
+        return f"{hours}:{rest // 60:02d}:{rest % 60:02d}"
+    return f"{rest // 60}:{rest % 60:02d}"
 
 
 def _header(field: Field, leader: Standing | None) -> str:
@@ -96,18 +102,25 @@ def _header(field: Field, leader: Standing | None) -> str:
     return f"Lap {lap}"
 
 
-def _row_gap(field: Field, row: Standing, leader: Standing) -> str:
-    if not field.race:
-        if row is leader or row.car.best_lap <= 0 or leader.car.best_lap <= 0:
-            return lap_time_text(row.car.best_lap)
-        return f"+{row.car.best_lap - leader.car.best_lap:.3f}"
+def _row_gap(field: Field, row: Standing, leader: Standing, view: _View) -> str:
+    if field.race:
+        return _race_gap(field, row, view)
+    if row is leader or row.car.best_lap <= 0 or leader.car.best_lap <= 0:
+        return lap_time_text(row.car.best_lap)
+    return f"+{row.car.best_lap - leader.car.best_lap:.3f}"
+
+
+def _race_gap(field: Field, row: Standing, view: _View) -> str:
+    """OUT, a mark (BLACK, SLOW, REPAIR, TOW with the player's countdown, DQ), PIT, Leader, or the interval."""
     if not row.car.in_world:
         return "OUT"
+    mark = view.marks.get(row.car.idx)
+    if mark is not None:
+        mine = field.me is not None and row.car.idx == field.me.car.idx
+        return f"TOW {_clock(field.frame.tow_s)}" if mark == "TOW" and mine and field.frame.tow_s > 0 else mark
     if row.car.on_pit_road:
         return "PIT"
-    if row.ahead is None:
-        return "Leader"
-    return gap_text(row.ahead)
+    return "Leader" if row.ahead is None else gap_text(row.ahead)
 
 
 def _car_row(field: Field, row: Standing, leader: Standing, view: _View) -> Json:
@@ -119,12 +132,14 @@ def _car_row(field: Field, row: Standing, leader: Standing, view: _View) -> Json
         "kind": "car",
         "pos": str(row.pos),
         "name": row.driver.short,
-        "gap": _row_gap(field, row, leader),
+        "gap": _row_gap(field, row, leader, view),
         "delta": delta,
         "me": field.me is not None and row.car.idx == field.me.car.idx,
         "fight": row.car.idx in view.fights,
         "pit": row.car.on_pit_road and field.race,
         "ir": row.pos == view.ir_pos,
+        "mark": view.marks[row.car.idx].lower() if row.car.idx in view.marks and field.race else None,
+        "wet": row.car.tire >= 0 and row.car.tire in field.info.wet_tires,
     }
 
 
@@ -161,14 +176,15 @@ def _ir(order: Sequence[Standing], me: Standing | None) -> tuple[int, int | None
     return break_even_position(ratings, mine), round(change_at(ratings, mine, me.pos))
 
 
-def build_tower(field: Field, grid: Mapping[int, int], fights: frozenset[int]) -> Json:
-    """The tower for this frame. `grid` maps CarIdx to starting position in class; `fights` holds cars in a battle."""
+def build_tower(field: Field, grid: Mapping[int, int], fights: frozenset[int], marks: Mapping[int, str]) -> Json:
+    """The tower for this frame. `grid`: CarIdx -> starting position in class; `fights`: cars in a battle; `marks`:
+    CarIdx -> BLACK / SLOW / REPAIR / TOW / DQ."""
     order = field.my_class()
     if not order:
         raise ValueError("no cars to show in the tower")
     me = field.me
     ir_pos, ir_change = _ir(order, me) if field.race else (0, None)
-    view = _View(grid=grid, fights=fights, ir_pos=ir_pos)
+    view = _View(grid=grid, fights=fights, ir_pos=ir_pos, marks=marks)
     rows: list[Json] = []
     shown = select_rows(len(order), None if me is None else me.pos - 1, ir_pos)
     for prev, index in zip([None, *shown[:-1]], shown, strict=True):
@@ -181,6 +197,6 @@ def build_tower(field: Field, grid: Mapping[int, int], fights: frozenset[int]) -
         "label": "INTERVAL" if field.race else "BEST LAP",
         "rows": rows,
         "classes": _other_classes(field),
-        "foot": field.info.track,
+        "foot": weather_text(field.frame.weather),
         "ir": None if ir_change is None else f"iR {ir_change:+d}",
     }

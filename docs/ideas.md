@@ -80,3 +80,17 @@ Claude artifact). Six looks: Mo v0, Mo v0 Radio, Pit Wall, Soma Radio, Livery, N
 - **One button:** a Stream Deck "Open" action on `scripts/overlay-toggle.cmd` starts the overlay live, or stops it
   if it is running. The OBS source stays in the scene and shows nothing while it is off.
 - **Code goes straight to main** (CLAUDE.md, 11-29); the phone session's branch was already in main.
+
+## Decided (11-29, later)
+
+- **Driver marks** in the tower's gap column: BLACK, SLOW (a furled black flag held 4 s or more: the slowdown being
+  served; shorter is a warning), REPAIR (meatball), TOW, DQ. Popups for these only for Chris, cars within 3 places of
+  him, and the top 3. From the Oulton data: black and meatball last until a pit stop, slowdowns clear on track.
+- **Tows:** Chris's from iRacing's tow timer (shown as TOW 0:45); other cars' from a jump off track or from the track
+  straight into their pit stall. A towed car keeps its pre-tow place in the order until it leaves the pits.
+- **Wet tyres:** a blue W beside the name; pit popups say "on wets" / "on slicks" when that changes.
+- **Weather:** the footer replaces the track name ("Dry · track 22°C", or "Lightly wet · rain · declared wet");
+  popups for rain starting/stopping, a wet race declared, and the track two steps wetter or drier for 30 s.
+- **Endurance:** the last tower holds for 2 min with "Reconnecting…" while the sim restarts (PC <-> VR); the grid
+  comes from qualifying results, so joining late still shows positions gained; clocks show hours; team races show
+  team names. With the sim closed there is no data at all: spectate in the sim (any mode) to keep the overlay fed.

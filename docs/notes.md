@@ -2,6 +2,13 @@
 
 Newest first. Update at sign-off, commit as Claude.
 
+## 2026-11-29 (desktop, afternoon)
+
+- Driver marks (black, slowdown, meatball, tow, DQ), wet-tyre badge, weather footer and popups, endurance handling
+  (reconnect hold, qualifying grid, hour clock, team names): see ideas.md "Decided (11-29, later)". 60 tests.
+- Real data caught two bugs: network blips made cars flash OUT and drop to the bottom (now held for 5 s); a tow put
+  Bahri at P1 because his stall is past the line (now his pre-tow distance is kept while in the pits).
+
 ## 2026-11-29 (desktop, later)
 
 - **Logo + real colors:** the bug uses `mo silver on gradient.png`; panels and silver take its sampled colors

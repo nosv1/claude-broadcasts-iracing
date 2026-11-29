@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-SECTIONS = ("WeekendInfo", "SessionInfo", "DriverInfo")
+SECTIONS = ("WeekendInfo", "SessionInfo", "DriverInfo", "QualifyResultsInfo")
 CONNECT_EVERY_S = 5.0
 MAX_RECORDED_FRAMES = 500_000  # about 14 hours at 10 a second
 MAX_RECORDED_YAML = 5_000

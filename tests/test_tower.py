@@ -74,7 +74,7 @@ def test_tower_deep_in_field() -> None:
     info = make_info(24)
     cars = line_up(24, 0.01)
     cars = {i: cars[23 - i] for i in range(24)}  # the player (CarIdx 0) runs last
-    tower = build_tower(field_of(cars, info), {}, frozenset())
+    tower = build_tower(field_of(cars, info), {}, frozenset(), {})
     rows = tower["rows"]
     assert isinstance(rows, list)
     car_rows = [r for r in rows if r["kind"] == "car"]
@@ -93,7 +93,7 @@ def test_tower_deep_in_field() -> None:
 def test_tower_marks_pit_out_lapped_and_fights() -> None:
     info = make_info(4)
     cars = {0: car(3.5), 1: car(3.4, pit=True), 2: car(2.2), 3: car(3.3, surface=-1)}
-    tower = build_tower(field_of(cars, info), {0: 2, 1: 1}, frozenset({0, 1}))
+    tower = build_tower(field_of(cars, info), {0: 2, 1: 1}, frozenset({0, 1}), {})
     rows = tower["rows"]
     assert isinstance(rows, list)
     by_name = {r["name"]: r for r in rows}
@@ -108,7 +108,7 @@ def test_tower_marks_pit_out_lapped_and_fights() -> None:
 def test_tower_outside_a_race_shows_best_laps() -> None:
     info = make_info(3, race=False)
     cars = {0: car(2.1, best=92.5, position=2), 1: car(1.5, best=91.25, position=1), 2: car(3.0, position=3)}
-    tower = build_tower(field_of(cars, info), {}, frozenset())
+    tower = build_tower(field_of(cars, info), {}, frozenset(), {})
     rows = tower["rows"]
     assert isinstance(rows, list)
     assert [r["gap"] for r in rows] == ["1:31.250", "+1.250", "—"]
@@ -119,7 +119,7 @@ def test_tower_outside_a_race_shows_best_laps() -> None:
 def test_tower_multiclass_shows_other_leaders() -> None:
     info = make_info(4, classes={2: 2, 3: 2})
     cars = {0: car(3.5), 1: car(3.4), 2: car(3.6), 3: car(3.1)}
-    tower = build_tower(field_of(cars, info), {}, frozenset())
+    tower = build_tower(field_of(cars, info), {}, frozenset(), {})
     rows, classes = tower["rows"], tower["classes"]
     assert isinstance(rows, list)
     assert isinstance(classes, list)
@@ -131,7 +131,7 @@ def test_tower_multiclass_shows_other_leaders() -> None:
 def test_tower_after_the_flag_uses_official_order() -> None:
     info = make_info(2)
     values = make_vars({0: car(5.1, position=2), 1: car(5.0, position=1)}, SessionState=STATE_CHECKERED)
-    tower = build_tower(build_field(frame_from_vars(values), info), {}, frozenset())
+    tower = build_tower(build_field(frame_from_vars(values), info), {}, frozenset(), {})
     rows = tower["rows"]
     assert isinstance(rows, list)
     assert rows[0]["name"] == "D. Name1"

@@ -22,14 +22,17 @@ class CarSpec:
     surface: int = 3
     best: float = -1.0
     last: float = -1.0
+    flags: int = 0
+    tire: int = 0
 
 
-def car(progress: float, *, pit: bool = False, best: float = -1.0, position: int = 0, surface: int = 3) -> CarSpec:
+def car(progress: float, *, pit: bool = False, best: float = -1.0, position: int = 0, surface: int = 3,
+        flags: int = 0, tire: int = 0) -> CarSpec:
     """A car on track `progress` laps in (3.25 is lap 3, a quarter of the way round)."""
     lap = int(progress)
     pct = round(progress - lap, 6)
     return CarSpec(lap=lap, lap_completed=lap - 1, pct=pct, est=pct * LAP_S, position=position, pit=pit,
-                   surface=surface, best=best)
+                   surface=surface, best=best, flags=flags, tire=tire)
 
 
 def make_vars(cars: dict[int, CarSpec], **session: object) -> dict[str, object]:
@@ -44,13 +47,16 @@ def make_vars(cars: dict[int, CarSpec], **session: object) -> dict[str, object]:
         "CarIdxEstTime": [s.est for s in specs], "CarIdxOnPitRoad": [s.pit for s in specs],
         "CarIdxTrackSurface": [s.surface for s in specs], "CarIdxBestLapTime": [s.best for s in specs],
         "CarIdxLastLapTime": [s.last for s in specs],
+        "CarIdxSessionFlags": [s.flags for s in specs], "CarIdxTireCompound": [s.tire for s in specs],
+        "PlayerCarTowTime": 0.0, "TrackWetness": 1, "Precipitation": 0.0, "WeatherDeclaredWet": False,
+        "AirTemp": 20.0, "TrackTempCrew": 25.0, "DisplayUnits": 1,
     }
     values.update(session)
     return values
 
 
 def make_info(count: int, *, race: bool = True, classes: dict[int, int] | None = None,
-              ratings: list[int] | None = None) -> SessionInfo:
+              ratings: list[int] | None = None, grid: dict[int, int] | None = None) -> SessionInfo:
     """`count` drivers, CarIdx 0..count-1 (the player is 0); `classes` maps CarIdx to class id (default 1)."""
     class_of = classes or {}
     rating = ratings or [2000] * count
@@ -60,7 +66,7 @@ def make_info(count: int, *, race: bool = True, classes: dict[int, int] | None =
         for i in range(count)
     }
     return SessionInfo(track="Test Park", player_idx=0, drivers=drivers, types={0: "Race" if race else "Practice"},
-                       laps={0: None})
+                       laps={0: None}, grid=grid or {}, wet_tires=frozenset({1}), team_race=False)
 
 
 def field_of(cars: dict[int, CarSpec], info: SessionInfo, **session: object) -> Field:

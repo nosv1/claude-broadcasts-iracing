@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -20,6 +21,7 @@ logger = logging.getLogger(__name__)
 
 POLL_S = 0.1
 IDLE_POLL_S = 1.0
+HOLD_S = 120.0  # how long the last tower stays up while iRacing is away (a PC <-> VR switch restarts the sim)
 MAX_LIVE_POLLS = 10 * 60 * 60 * 48  # 48 hours at 10 a second; a stream never runs that long
 MAX_REPLAY_STEP_S = 1.0
 YIELD_EVERY = 200
@@ -117,12 +119,28 @@ async def play(recording: Recording, options: ReplayOptions, hub: Hub | None) ->
     return shown
 
 
+def held(state: Json, away_s: float) -> Json:
+    """While iRacing is away: the last tower with "Reconnecting" in its header and no popup, for up to HOLD_S;
+    then the offline state (the page shows the bug alone)."""
+    tower = state.get("tower")
+    if away_s > HOLD_S or state.get("status") != "live" or not isinstance(tower, dict):
+        return OFFLINE
+    return {**state, "tower": {**tower, "header": "Reconnecting…"}, "popup": None}
+
+
 async def run_live(source: LiveSource, hub: Hub) -> None:
     """Poll iRacing ten times a second and publish the overlay state until a stop is requested."""
     engine = SafeEngine(strict=False)
+    last: Json = OFFLINE
+    lost_at: float | None = None
     for _ in range(MAX_LIVE_POLLS):
         if hub.stop_requested:
             break
         sample = source.poll()
-        hub.publish(OFFLINE if sample is None else engine.step(*sample))
+        if sample is not None:
+            last, lost_at = engine.step(*sample), None
+            hub.publish(last)
+        else:
+            lost_at = time.monotonic() if lost_at is None else lost_at
+            hub.publish(held(last, time.monotonic() - lost_at))
         await asyncio.sleep(POLL_S if sample is not None else IDLE_POLL_S)
