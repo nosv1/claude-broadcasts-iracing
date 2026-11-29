@@ -80,7 +80,7 @@ def test_weather_text_and_units() -> None:
     dry = frame_from_vars(make_vars({})).weather
     assert weather_text(dry) == "Dry · Track 25°C"
     wet = frame_from_vars(make_vars({}, TrackWetness=4, Precipitation=0.3, WeatherDeclaredWet=True)).weather
-    assert weather_text(wet) == "Lightly Wet · Rain · Declared Wet"
+    assert weather_text(wet) == "Wet · Rain · Declared Wet"
     assert temperature(25.0, metric=False) == "77°F"
 
 

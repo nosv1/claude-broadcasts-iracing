@@ -12,8 +12,8 @@ if TYPE_CHECKING:
     from broadcast.standings import Field
     from broadcast.telemetry import Weather
 
-# irsdk TrackWetness, 0-7.
-WETNESS = {0: "", 1: "Dry", 2: "Mostly Dry", 3: "Damp", 4: "Lightly Wet", 5: "Wet", 6: "Very Wet", 7: "Soaked"}
+# irsdk TrackWetness, 0-7, in plain words: iRacing's own ("Lightly Wet", "Mostly Dry"...) read badly on stream (11-29).
+WETNESS = {0: "", 1: "Dry", 2: "Damp", 3: "Damp", 4: "Wet", 5: "Wet", 6: "Very Wet", 7: "Soaked"}
 RAIN_ON = 0.05
 RAIN_OFF = 0.01
 LEVEL_STEP = 2

@@ -144,12 +144,9 @@ body[data-state="waiting"] .bug .live::before { background: var(--dim); }
 .row.me.swap { background: var(--silver); }
 .pop[data-kind="swap"] .pop-tag { color: #6fb1ff; }
 
-/* Chris, 11-29: the tower is solid (see-through panels over moving video smear on YouTube), and position numbers are
-   hollow with a white outline. Battles outline red; his own row outlines dark, since white vanishes on silver. */
+/* Chris, 11-29: the tower is solid (see-through panels over moving video smear on YouTube). Hollow outlined position
+   numbers were tried and dropped the same day; they stay solid. */
 .tower { background: linear-gradient(135deg, #0f0f0b, #303023 50%, #0f0f0b); }
-.row .p { color: transparent; -webkit-text-stroke: .06rem #f0f0f0; paint-order: stroke fill; }
-.row.fight .p { color: transparent; -webkit-text-stroke-color: var(--fight); }
-.row.me .p { color: transparent; -webkit-text-stroke-color: var(--ink); }
 
 /* One line, always: long team names wrapped a battle title onto two lines of big serif (Sebring, 11-29). */
 .pop-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
