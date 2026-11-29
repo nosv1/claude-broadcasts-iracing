@@ -13,7 +13,7 @@ Newest first. Update at sign-off, commit as Claude.
   tried and dropped; wetness in plain words (Dry, Damp, Wet, Very Wet, Soaked); popup titles one line.
 - **Preview without iRacing:** `uv run python tools/preview.py <out.html>` builds a one-file page; published as the
   "Mo v0 Overlay Preview" artifact (https://claude.ai/artifact/M669yiMx1gKejVGXSP2LyD).
-- **Open:** team races show team names ("CRI", cut-off long names); driver names suggested since he solos; his call.
+- **Team races:** names alternate, team for 20 s then the driver in the car for 10 s (his call); popups keep team names.
 
 ## 2026-11-29 (desktop, afternoon)
 

@@ -238,3 +238,14 @@ def test_track_temperature_popup() -> None:
         found = watch.update(field_of(cars, info, SessionTime=100.0 + t, TrackTempCrew=temp))
         tags += [(p.title, p.detail) for p in found]
     assert tags == [("Track 28°C", "+3°C · Dry · Track 28°C")]
+
+
+def test_team_race_names_alternate_with_drivers() -> None:
+    cars = {0: car(3.5), 1: car(3.4)}
+    info = team_info({0: "A. One", 1: "B. Two"})
+    first = build_tower(field_of(cars, info, SessionTime=5.0), {}, Highlights())["rows"]
+    later = build_tower(field_of(cars, info, SessionTime=25.0), {}, Highlights())["rows"]
+    assert isinstance(first, list)
+    assert isinstance(later, list)
+    assert [r["name"] for r in first] == ["Team 0", "Team 1"]
+    assert [r["name"] for r in later] == ["A. One", "B. Two"]

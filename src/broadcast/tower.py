@@ -18,11 +18,16 @@ from broadcast.weather import weather_text
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
+    from broadcast.session import Driver
+
 type Json = dict[str, object]
 
 TOWER_ROWS = 11
 TOP = 3
 AROUND = 3
+# Team races: the tower shows team names, then the drivers in the cars, in turn (Chris, 11-29).
+TEAM_NAMES_S = 20.0
+DRIVER_NAMES_S = 10.0
 MAX_OTHER_CLASSES = 6
 
 _SESSION_NAMES = {"Lone Qualify": "Qualifying", "Open Qualify": "Qualifying", "Offline Testing": "Testing"}
@@ -114,6 +119,14 @@ def _header(field: Field, leader: Standing | None) -> str:
     return f"Lap {lap}"
 
 
+def _name(field: Field, driver: Driver) -> str:
+    """The team name, or in team races for DRIVER_NAMES_S of every cycle, the driver in the car."""
+    if not field.info.team_race or not driver.person:
+        return driver.short
+    cycle = field.frame.session_time % (TEAM_NAMES_S + DRIVER_NAMES_S)
+    return driver.person if cycle >= TEAM_NAMES_S else driver.short
+
+
 def _row_gap(field: Field, row: Standing, leader: Standing, view: _View) -> str:
     if field.race:
         return _race_gap(field, row, view)
@@ -143,7 +156,7 @@ def _car_row(field: Field, row: Standing, leader: Standing, view: _View) -> Json
     return {
         "kind": "car",
         "pos": str(row.pos),
-        "name": row.driver.person if row.car.idx in view.swaps and row.driver.person else row.driver.short,
+        "name": row.driver.person if row.car.idx in view.swaps and row.driver.person else _name(field, row.driver),
         "gap": _row_gap(field, row, leader, view),
         "delta": delta,
         "me": field.me is not None and row.car.idx == field.me.car.idx,
@@ -176,7 +189,7 @@ def _other_classes(field: Field) -> list[Json]:
     for leader in leaders[:MAX_OTHER_CLASSES]:
         gap = _relative(me, leader) if field.race else lap_time_text(leader.car.best_lap)
         out.append({"name": leader.driver.class_name, "color": leader.driver.class_color,
-                    "leader": leader.driver.short, "gap": gap})
+                    "leader": _name(field, leader.driver), "gap": gap})
     return out
 
 
