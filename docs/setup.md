@@ -9,8 +9,15 @@
    - Untick "Shutdown source when not visible" so it stays connected between scene switches.
    The page reconnects by itself, so it can stay in the scene all the time: it shows nothing until the overlay
    is running, and hides itself within 3 seconds after it stops.
-3. **Stream Deck:** add a **System › Open** action and point it at `scripts\overlay-toggle.cmd`. One press starts
-   the overlay (live from iRacing); the next press stops it. No window stays open; the log is `logs\overlay.log`.
+3. **Stream Deck key:** run `scripts\install-streamdeck-plugin.cmd` once (it links the plugin from this repo into
+   Stream Deck and restarts Stream Deck), then drag **Mo v0 › Overlay on/off** onto a key. A press starts the overlay
+   live from iRacing, or stops it if it's running. The key shows **LIVE** (logo lit, red tag) while the overlay is
+   running and **OFF** (dimmed) when it isn't, checked once a second, so it stays right however the overlay was
+   started. The log is `logs\overlay.log`. Without the plugin, a plain **System › Open** action on
+   `scripts\overlay-toggle.cmd` does the same press, with no light.
+4. **Sound cues** (heard in the headset over Link): rising two notes when the overlay starts, a double blip when it
+   finds iRacing, a lower double blip if it loses iRacing, falling two notes when it stops, one low tone if a
+   start failed.
 
 ## Checking it without a race
 

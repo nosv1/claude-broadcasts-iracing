@@ -9,6 +9,8 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@types/node": "20.19.43",
+    "@types/ws": "8.18.2",
     "eslint": "10.14.0",
     "globals": "17.13.0",
     "typescript": "6.0.3",

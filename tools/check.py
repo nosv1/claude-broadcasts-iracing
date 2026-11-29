@@ -3,7 +3,7 @@
     uv run python tools/check.py
 
 Ruff and mypy (strict) over the Python, pytest, then ESLint (--max-warnings 0) and tsc (strict) over the overlay
-page. There are no baselines: this repo started under the standard, so any finding fails.
+page and the Stream Deck plugin. There are no baselines: this repo started under the standard, so any finding fails.
 """
 
 import shutil
@@ -20,6 +20,7 @@ STEPS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("pytest", ("pytest", "-q")),
     ("eslint", ("npx", "--no-install", "eslint", "--max-warnings", "0", ".")),
     ("tsc", ("npx", "--no-install", "tsc", "-p", "tsconfig.json")),
+    ("tsc plugin", ("npx", "--no-install", "tsc", "-p", "streamdeck/tsconfig.json")),
 )
 
 

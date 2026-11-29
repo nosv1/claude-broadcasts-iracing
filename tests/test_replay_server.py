@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 import pytest
 from websockets.asyncio.client import connect
 
+from broadcast.cues import STARTED, cue
 from broadcast.engine import Engine
 from broadcast.replay import Recording
 from broadcast.run import ReplayOptions, play
@@ -104,3 +105,11 @@ def test_stop_with_nothing_running_returns_false() -> None:
 def test_hub_refuses_a_non_state() -> None:
     with pytest.raises(ValueError, match="overlay state"):
         Hub().publish({"hello": "world"})
+
+
+def test_cue_refuses_bad_notes() -> None:
+    cue(STARTED, wait=True)  # plays on Windows, silent elsewhere; either way it returns
+    with pytest.raises(ValueError, match="notes"):
+        cue(())
+    with pytest.raises(ValueError, match="range"):
+        cue(((20, 100),))

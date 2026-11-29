@@ -8,6 +8,7 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from broadcast.cues import FAILED, STARTED, STOPPED, cue
 from broadcast.engine import OFFLINE
 from broadcast.live import LiveSource, Recorder
 from broadcast.replay import Recording
@@ -51,6 +52,8 @@ def _setup_logging(path: Path | None) -> None:
         handler = RotatingFileHandler(path, maxBytes=LOG_BYTES, backupCount=LOG_BACKUPS, encoding="utf-8")
     handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
     logging.basicConfig(level=logging.INFO, handlers=[handler])
+    # The Stream Deck key checks the port once a second; per-connection lines from the library would flood the log.
+    logging.getLogger("websockets.server").setLevel(logging.WARNING)
 
 
 async def _replay(args: argparse.Namespace) -> int:
@@ -75,12 +78,14 @@ async def _live(args: argparse.Namespace) -> int:
     hub = Hub()
     try:
         async with hub.serving(args.port):
+            cue(STARTED)
             await run_live(source, hub)
             hub.publish(OFFLINE)
             await asyncio.sleep(GOODBYE_S)
     finally:
         source.close()
     logger.info("overlay stopped")
+    cue(STOPPED, wait=True)
     return 0
 
 
@@ -112,4 +117,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     except (OSError, ValueError) as err:
         logger.error("%s", err)  # noqa: TRY400 (a one-line reason; no traceback for a bad folder or a busy port)
+        if args.command != "replay":
+            cue(FAILED, wait=True)  # the Stream Deck press didn't take: say so in the headset
         return 1

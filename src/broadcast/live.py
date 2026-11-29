@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 import irsdk
 import yaml
 
+from broadcast.cues import CONNECTED, LOST, cue
 from broadcast.session import SessionInfo, session_from_dict
 from broadcast.telemetry import FRAME_VARS, Frame, frame_from_vars
 
@@ -97,12 +98,14 @@ class LiveSource:
         ir = self._ir
         if self._connected and not (ir.is_initialized and ir.is_connected):
             logger.info("iRacing disconnected")
+            cue(LOST)
             self._disconnect()
         if not self._connected and time.monotonic() >= self._next_connect:
             self._next_connect = time.monotonic() + CONNECT_EVERY_S
             self._connected = bool(ir.startup()) and bool(ir.is_connected)
             if self._connected:
                 logger.info("iRacing connected")
+                cue(CONNECTED)
         return self._connected
 
     def _disconnect(self) -> None:

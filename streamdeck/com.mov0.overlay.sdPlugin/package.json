@@ -1,0 +1,8 @@
+{
+  "name": "com.mov0.overlay",
+  "private": true,
+  "description": "Stream Deck key for the Mo v0 overlay: starts or stops it, lit while it runs",
+  "dependencies": {
+    "ws": "8.23.1"
+  }
+}

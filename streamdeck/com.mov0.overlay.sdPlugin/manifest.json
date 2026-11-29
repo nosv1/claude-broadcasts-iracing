@@ -1,0 +1,28 @@
+{
+  "Name": "Mo v0 Overlay",
+  "Version": "0.1.0.0",
+  "Author": "Mo v0",
+  "Description": "Starts or stops the iRacing stream overlay. The key lights while the overlay runs.",
+  "UUID": "com.mov0.overlay",
+  "Icon": "imgs/plugin",
+  "Category": "Mo v0",
+  "CategoryIcon": "imgs/category",
+  "CodePath": "bin/plugin.js",
+  "SDKVersion": 2,
+  "Nodejs": { "Version": "20" },
+  "Software": { "MinimumVersion": "6.5" },
+  "OS": [{ "Platform": "windows", "MinimumVersion": "10" }],
+  "Actions": [
+    {
+      "Name": "Overlay on/off",
+      "UUID": "com.mov0.overlay.toggle",
+      "Icon": "imgs/action",
+      "Tooltip": "Starts or stops the stream overlay; lit while it runs",
+      "Controllers": ["Keypad"],
+      "DisableAutomaticStates": true,
+      "SupportedInMultiActions": false,
+      "UserTitleEnabled": false,
+      "States": [{ "Image": "imgs/off" }, { "Image": "imgs/on" }]
+    }
+  ]
+}
