@@ -2,6 +2,19 @@
 
 Newest first. Update at sign-off, commit as Claude.
 
+## 2026-11-29 (desktop, night)
+
+- **No transparency anywhere** (every panel, line, tint solid); rounded corners on tower, popup and LIVE card, with
+  the top strip painted into the tower's background so the corners clip it.
+- **Track flags change the tower, no popups:** a strip in the flag's colour (checker for checkered) and the label
+  names it; caution = yellow strip + a yellow CAUTION chip (a full yellow header felt wrong). FINISH popup stays.
+- **Blue flags:** iRacing sets them for the player only (Sebring data), so others' are inferred (a car a lap+ ahead
+  or of a faster class within 1.5 s behind on track) and shown as BLUE in the tower only. Advisory in GT, so a car
+  can stay BLUE for minutes (Lee at Oulton).
+- Team races: tower names alternate, team 20 s then driver 10 s.
+- **Process slip:** pushed d239ded with Check failing (output filtered, exit code lost); fixed in cb89bac. Commits
+  are now gated on Check's exit code.
+
 ## 2026-11-29 (desktop, evening)
 
 - **First real race recorded:** Sebring GT3 team event (solo), ~80 min, 260 MB at `recordings/20261129-110051`
