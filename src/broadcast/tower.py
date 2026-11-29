@@ -100,7 +100,7 @@ def _header(field: Field, leader: Standing | None) -> str:
     frame = field.frame
     if not field.race:
         name = field.info.types.get(frame.session_num, "Session")
-        return f"{_SESSION_NAMES.get(name, name)} · {_clock(frame.time_remain)} left"
+        return f"{_SESSION_NAMES.get(name, name)} · {_clock(frame.time_remain)}"
     if frame.session_state >= STATE_CHECKERED:
         return "Finish"
     if frame.session_state < STATE_RACING or leader is None:
@@ -110,7 +110,7 @@ def _header(field: Field, leader: Standing | None) -> str:
     if total is not None:
         return f"Lap {lap} / {total}"
     if frame.time_remain > 0:
-        return f"Lap {lap} · {_clock(frame.time_remain)} left"
+        return f"Lap {lap} · {_clock(frame.time_remain)}"
     return f"Lap {lap}"
 
 

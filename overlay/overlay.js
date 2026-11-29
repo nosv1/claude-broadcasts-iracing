@@ -348,14 +348,16 @@
     return { status: "live", popup: { id: 1, kind: "catching", style, tag: "CATCHING", title: "P15 Brennan",
       detail: "0.4 s/lap faster · caught in ~3 laps",
       line: "Brennan, P15, 1.1 ahead. You're 0.4 a lap quicker. About 3 laps." },
-    tower: { header: "Lap 8 · 6:12 left", label: "INTERVAL", rows,
+    tower: { header: "Lap 8 · 2:57:05", label: "INTERVAL", rows,
       classes: [{ name: "GT3", color: "#ffb400", leader: "E. Varga", gap: "23.4 ahead" }],
-      foot: "Lightly wet · rain", ir: "iR +34" } };
+      foot: "Lightly Wet · Rain", ir: "iR +34" } };
   }
 
   const params = new URLSearchParams(window.location.search);
-  if (params.get("bg") === "1") { document.body.classList.add("bg"); }
-  const demo = params.get("demo");
+  // Demo mode and the stand-in background come from the URL, or from the body's data attributes (the preview page
+  // builds the overlay into an iframe, where there is no URL to read).
+  if (params.get("bg") === "1" || document.body.dataset["bg"] === "1") { document.body.classList.add("bg"); }
+  const demo = params.get("demo") ?? document.body.dataset["demo"] ?? null;
   if (demo === "short" || demo === "radio") {
     apply(demoState(demo));
   } else {

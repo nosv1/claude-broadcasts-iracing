@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from broadcast.telemetry import Weather
 
 # irsdk TrackWetness, 0-7.
-WETNESS = {0: "", 1: "Dry", 2: "Mostly dry", 3: "Damp", 4: "Lightly wet", 5: "Wet", 6: "Very wet", 7: "Soaked"}
+WETNESS = {0: "", 1: "Dry", 2: "Mostly Dry", 3: "Damp", 4: "Lightly Wet", 5: "Wet", 6: "Very Wet", 7: "Soaked"}
 RAIN_ON = 0.05
 RAIN_OFF = 0.01
 LEVEL_STEP = 2
@@ -27,17 +27,17 @@ def temperature(celsius: float, *, metric: bool) -> str:
 
 
 def weather_text(weather: Weather) -> str:
-    """The footer: "Dry · track 22°C", or the wetness and rain when it isn't dry."""
+    """The footer: "Dry · Track 22°C", or the wetness and rain when it isn't dry (title case, like the header)."""
     if not 0 <= weather.wetness <= 7:
         raise ValueError(f"track wetness {weather.wetness} is outside 0..7")
     raining = weather.precipitation >= RAIN_ON
     if weather.wetness <= 2 and not raining:
-        return f"{WETNESS[weather.wetness] or 'Dry'} · track {temperature(weather.track_c, metric=weather.metric)}"
+        return f"{WETNESS[weather.wetness] or 'Dry'} · Track {temperature(weather.track_c, metric=weather.metric)}"
     parts = [WETNESS[weather.wetness] or "Wet"]
     if raining:
-        parts.append("rain")
+        parts.append("Rain")
     if weather.declared_wet:
-        parts.append("declared wet")
+        parts.append("Declared Wet")
     return " · ".join(parts)
 
 

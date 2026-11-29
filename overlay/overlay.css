@@ -153,3 +153,14 @@ body[data-state="waiting"] .bug .live::before { background: var(--dim); }
 
 /* One line, always: long team names wrapped a battle title onto two lines of big serif (Sebring, 11-29). */
 .pop-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Chris, 11-29 (later): positions sat low beside the names: Playfair and Manrope carry different internal spacing,
+   so centring their boxes doesn't line up the text. Align the text baselines, then centre that line in the row. */
+.row, .cls { align-items: baseline; align-content: center; }
+/* The LIVE card is solid too. */
+.bug { background: linear-gradient(135deg, #0f0f0b, #303023 50%, #0f0f0b); }
+/* One capitalisation rule: labels and status words in caps (INTERVAL, LEADER, PIT, the footer), names as they are,
+   the header in title case. */
+.tfoot { text-transform: uppercase; font-size: .68rem; letter-spacing: .12em; }
+.tfoot b { text-transform: none; letter-spacing: .04em; font-size: .75rem; }
+.row .g { text-transform: uppercase; }

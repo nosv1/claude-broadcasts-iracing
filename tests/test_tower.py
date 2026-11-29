@@ -86,7 +86,7 @@ def test_tower_deep_in_field() -> None:
     assert car_rows[-1]["pos"] == "24"
     assert sum(1 for r in car_rows if r["ir"]) == 1  # equal ratings: the line sits under P12
     assert skips[0]["text"] == "+8.1"  # P3 to P12 is nine gaps of 0.9 s
-    assert tower["header"] == "Lap 3 · 10:00 left"
+    assert tower["header"] == "Lap 3 · 10:00"
     assert tower["ir"] is not None
 
 

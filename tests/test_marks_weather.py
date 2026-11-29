@@ -78,9 +78,9 @@ def test_player_tow_shows_the_countdown() -> None:
 
 def test_weather_text_and_units() -> None:
     dry = frame_from_vars(make_vars({})).weather
-    assert weather_text(dry) == "Dry · track 25°C"
+    assert weather_text(dry) == "Dry · Track 25°C"
     wet = frame_from_vars(make_vars({}, TrackWetness=4, Precipitation=0.3, WeatherDeclaredWet=True)).weather
-    assert weather_text(wet) == "Lightly wet · rain · declared wet"
+    assert weather_text(wet) == "Lightly Wet · Rain · Declared Wet"
     assert temperature(25.0, metric=False) == "77°F"
 
 
@@ -148,7 +148,7 @@ def test_grid_from_qualifying_and_none_when_joining_late() -> None:
 def test_endurance_clock_shows_hours() -> None:
     field = field_of({0: car(3.5), 1: car(3.4)}, make_info(2), SessionTimeRemain=19810.0)
     tower = build_tower(field, {}, Highlights())
-    assert tower["header"] == "Lap 3 · 5:30:10 left"
+    assert tower["header"] == "Lap 3 · 5:30:10"
 
 
 TEAM_YAML = b"""WeekendInfo:
@@ -237,4 +237,4 @@ def test_track_temperature_popup() -> None:
     for t, temp in ((0, 25.0), (1, 27.0), (2, 28.4), (3, 29.0)):
         found = watch.update(field_of(cars, info, SessionTime=100.0 + t, TrackTempCrew=temp))
         tags += [(p.title, p.detail) for p in found]
-    assert tags == [("Track 28°C", "+3°C · Dry · track 28°C")]
+    assert tags == [("Track 28°C", "+3°C · Dry · Track 28°C")]
