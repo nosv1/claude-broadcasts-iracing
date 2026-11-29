@@ -2,7 +2,7 @@
 
 A stream overlay for Chris's iRacing broadcasts: Python reads iRacing telemetry and sends it over a
 websocket to a plain HTML page shown as an OBS browser source (1920×1080, transparent) on top of the
-StreamXR feed, streamed to YouTube.
+SteadyXR feed, streamed to YouTube.
 
 ## Read first
 

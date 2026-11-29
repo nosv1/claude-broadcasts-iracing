@@ -3,7 +3,7 @@
 ## Once
 
 1. In this folder: `uv sync` and `npm ci` (npm only matters for Check).
-2. **OBS:** add a **Browser** source to the stream scene, above the StreamXR source.
+2. **OBS:** add a **Browser** source to the stream scene, above the SteadyXR source.
    - Tick **Local file** and pick `overlay/index.html` in this folder.
    - Width **1920**, height **1080**. Leave the custom CSS as it is (it keeps the background transparent).
    - Untick "Shutdown source when not visible" so it stays connected between scene switches.
@@ -29,5 +29,5 @@
 ## Options
 
 - `--port 8765` on any command, and `?ws=ws://127.0.0.1:8765` on the page, if that port is taken.
-- Screen-edge margins: `--safe-x` and `--safe-y` at the top of `overlay/overlay.css` (open item: how much of the
-  StreamXR frame is safe).
+- Screen-edge margins: `--safe-x` and `--safe-y` at the top of `overlay/overlay.css`. SteadyXR outputs a framed 16:9
+  image, so the defaults are fine.

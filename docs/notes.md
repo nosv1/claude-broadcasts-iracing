@@ -2,6 +2,22 @@
 
 Newest first. Update at sign-off, commit as Claude.
 
+## 2026-11-29 (desktop, later)
+
+- **Logo + real colors:** the bug uses `mo silver on gradient.png`; panels and silver take its sampled colors
+  (#0f0f0b / #303023 band, #acacac to #f0f0f0 silver). Brand hex values: done.
+- **"Is it on?" signals:** a Stream Deck plugin key (LIVE / OFF from a port probe once a second; installed as a
+  junction into Stream Deck's Plugins), a small console window per press (ON · iRacing connected / waiting, OFF,
+  FAILED), and sound cues (Chris didn't hear them; the window is the one he asked for).
+- **Mirror:** Oculus Mirror never attaches ("waiting for VR session") on his Link setup, though iRacing renders
+  through the Oculus SDK and nothing runs elevated; Meta's logs have no mirror lines at all. Dropped. **SteadyXR**
+  (the phone notes said "StreamXR") does the centering and stabilizing; its 4K output is more than its ~1900 px
+  source needs (suggested 1080p to save GPU).
+- **Rule from Chris: never screenshot his desktop** (I did once while debugging the mirror; deleted it; saved to
+  memory). Headless renders of the overlay page are fine.
+- **Open:** a YouTube test stream (Private) for the serif under compression; which popups go radio once Soma posts;
+  tune popup thresholds after a real race on stream.
+
 ## 2026-11-29 (desktop, first build)
 
 - **Built the overlay end to end:** Python package `broadcast` (telemetry checks, session YAML, standings, tower,

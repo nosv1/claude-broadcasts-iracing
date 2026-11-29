@@ -5,10 +5,11 @@ Brainstorm for the stream overlay, 2026-11-29. Nothing is decided until Chris pi
 
 ## Setup
 
-- **Feed:** iRacing's sim output → StreamXR → OBS. Quest 3 audio goes to OBS too.
+- **Feed:** iRacing's sim output → SteadyXR → OBS. Quest 3 audio goes to OBS too.
 - **Stream:** 1920×1080 at 60 fps, to YouTube.
-- **Overlay:** an OBS browser source, 1920×1080, transparent, on top of the StreamXR feed. Only viewers see it.
-- **Open:** what StreamXR outputs (one eye? stabilized? cropped to 16:9?). That sets how much screen edge is safe.
+- **Overlay:** an OBS browser source, 1920×1080, transparent, on top of the SteadyXR feed. Only viewers see it.
+- **SteadyXR (settled 11-29):** captures iRacing's window (one eye), stabilizes it, and Chris frames/centers it in its
+  crop guide; it outputs a 16:9 frame, so the overlay's margins (`--safe-x/--safe-y`) stand as they are.
 
 ## Plan
 
