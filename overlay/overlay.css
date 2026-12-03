@@ -223,8 +223,9 @@ body[data-state="waiting"] .bug .live::before { background: var(--dim); }
 .map .dot.lead { fill: var(--purple); }
 .map .dot.me { fill: #f0f0f0; stroke-width: 10; }
 .map .flash { animation: mapflash 1s step-end infinite; --other: #0f0f0b; stroke: #0f0f0b; stroke-width: 8; }
-.map .fl-black { --fl: #000; --other: #fff; stroke: #fff; }
-.map .fl-dq { --fl: var(--down); --other: #fff; }
+/* No flash goes white: white is the player's dot. */
+.map .fl-black { --fl: #000; --other: #77766c; stroke: #fff; }
+.map .fl-dq { --fl: var(--down); }
 .map .fl-repair { --fl: #f2701e; }
 .map .fl-slow { --fl: #f2994a; }
 .map .fl-tow, .map .fl-yellow { --fl: #ffd400; }
