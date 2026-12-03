@@ -10,7 +10,10 @@
  * @typedef {{name: string, color: string, leader: string, gap: string}} ClassRow
  * @typedef {{header: string, label: string, rows: (CarRow | SkipRow)[], classes: ClassRow[], foot: string,
  *   ir: string | null, flag: string | null}} Tower
- * @typedef {{id: number, kind: string, style: string, tag: string, title: string, detail: string, line: string}} Popup
+ * @typedef {{who: string, text: string}} Cell
+ * @typedef {{me: string, rival: string, columns: string[], rows: {lap: string, cells: Cell[]}[]}} Sectors
+ * @typedef {{id: number, kind: string, style: string, tag: string, title: string, detail: string, line: string,
+ *   sectors: Sectors | null}} Popup
  * @typedef {{status: string, tower: Tower | null, popup: Popup | null}} State
  */
 
@@ -25,8 +28,11 @@
   const MAX_ROWS = 40;
   const MAX_CLASSES = 8;
   const MAX_TEXT = 200;
+  const MAX_COLUMNS = 9;
+  const MAX_LAPS = 4;
   const COLOR = /^#[0-9a-f]{6}$/;
   const MARKS = new Set(["black", "slow", "repair", "tow", "dq", "blue"]);
+  const WHO = new Set(["me", "rival", "even"]);
   const FLAGS = new Set(["green", "yellow", "caution", "white", "checkered"]);
 
   const towerEl = document.getElementById("tower");
@@ -143,6 +149,37 @@
     return classes;
   }
 
+  /** @param {unknown} raw @returns {Cell | null} */
+  function readCell(raw) {
+    if (!isObject(raw)) { return null; }
+    const who = text(raw, "who");
+    const t = text(raw, "text");
+    return who === null || t === null || !WHO.has(who) ? null : { who, text: t };
+  }
+
+  /** One lap of the sector table, or null when malformed.
+   * @param {unknown} raw @param {number} count @returns {{lap: string, cells: Cell[]} | null} */
+  function readLap(raw, count) {
+    if (!isObject(raw) || !Array.isArray(raw.cells) || raw.cells.length !== count) { return null; }
+    const lap = text(raw, "lap");
+    const cells = raw.cells.map((c) => readCell(c)).filter((c) => c !== null);
+    return lap === null || cells.length !== count ? null : { lap, cells };
+  }
+
+  /** The battle popup's sector table; a malformed one is left out and the popup still shows.
+   * @param {unknown} raw @returns {Sectors | null} */
+  function readSectors(raw) {
+    if (!isObject(raw) || !Array.isArray(raw.columns) || !Array.isArray(raw.rows)) { return null; }
+    const me = text(raw, "me");
+    const rival = text(raw, "rival");
+    const columns = raw.columns.filter((c) => typeof c === "string" && c.length <= MAX_TEXT);
+    if (me === null || rival === null || columns.length !== raw.columns.length || columns.length > MAX_COLUMNS) {
+      return null;
+    }
+    const rows = raw.rows.slice(0, MAX_LAPS).map((r) => readLap(r, columns.length)).filter((r) => r !== null);
+    return rows.length === 0 ? null : { me, rival, columns, rows };
+  }
+
   /** @param {unknown} raw @returns {Popup | null} */
   function readPopup(raw) {
     if (!isObject(raw) || typeof raw.id !== "number") { return null; }
@@ -151,7 +188,7 @@
     if (kind == null || style == null || tag == null || title == null || detail == null || line == null) {
       return null;
     }
-    return { id: raw.id, kind, style, tag, title, detail, line };
+    return { id: raw.id, kind, style, tag, title, detail, line, sectors: readSectors(raw.sectors) };
   }
 
   /** @param {string} message @returns {State | null} */
@@ -232,6 +269,22 @@
     if (tower.flag === null) { target.removeAttribute("data-flag"); } else { target.dataset["flag"] = tower.flag; }
   }
 
+  /** The sector table: a row per lap, each cell in the faster car's colour. @param {Sectors} data @returns {HTMLElement} */
+  function sectorTable(data) {
+    const box = el("div", "sec");
+    const grid = el("div", "sec-grid");
+    grid.style.gridTemplateColumns = "auto repeat(" + String(data.columns.length) + ", minmax(3.1rem, 1fr))";
+    grid.append(el("span", "sec-h"), ...data.columns.map((c) => el("span", "sec-h", c)));
+    for (const row of data.rows) {
+      grid.append(el("span", "sec-lap", row.lap), ...row.cells.map((c) => el("span", "sec-c " + c.who, c.text)));
+    }
+    const key = el("div", "sec-key");
+    key.append(el("i", "sec-c me"), el("span", null, data.me + " faster"), el("i", "sec-c rival"),
+      el("span", null, data.rival + " faster"));
+    box.append(grid, key);
+    return box;
+  }
+
   /** @param {HTMLElement} target @param {Popup} popup */
   function fillPopup(target, popup) {
     target.className = popup.style === "radio" ? "pop radio" : "pop";
@@ -246,6 +299,7 @@
     }
     target.replaceChildren(el("div", "pop-tag", popup.tag), el("div", "pop-title", popup.title),
       el("div", "pop-detail", popup.detail));
+    if (popup.sectors !== null) { target.append(sectorTable(popup.sectors)); }
   }
 
   /** @param {HTMLElement} target @param {boolean} entering */
@@ -328,7 +382,7 @@
     });
   }
 
-  // ---------- Sample data for ?demo=short|radio (checking the layout without Python). ----------
+  // ---------- Sample data for ?demo=short|radio|battle (checking the layout without Python). ----------
 
   /** @param {Partial<CarRow> & {pos: string, name: string, gap: string}} fields @returns {CarRow} */
   function demoRow(fields) {
@@ -336,9 +390,22 @@
       ...fields };
   }
 
+  /** @returns {Popup} */
+  function demoBattle() {
+    /** @param {string} lap @param {string[]} values @returns {{lap: string, cells: Cell[]}} */
+    const lapRow = (lap, values) => ({ lap, cells: values.map((v) => ({
+      who: v === "=" ? "even" : v.startsWith("-") ? "rival" : "me", text: v.replace("-", "") })) });
+    return { id: 1, kind: "battle", style: "short", tag: "BATTLE FOR P15", title: "Seagraves vs Brennan",
+      detail: "0.4 s apart · 3 laps running", line: "", sectors: { me: "Seagraves", rival: "Brennan",
+        columns: ["S1", "S2", "S3", "S4", "LAP"], rows: [lapRow("Lap 6", ["0.12", "-0.05", "=", "0.08", "0.15"]),
+          lapRow("Lap 7", ["0.09", "-0.11", "0.04", "0.06", "0.08"]),
+          lapRow("Lap 8", ["-0.03", "-0.14", "0.07", "0.21", "0.11"])] } };
+  }
+
   /** @param {string} style @returns {Popup} */
   function demoPopup(style) {
-    return { id: 1, kind: "catching", style, tag: "CATCHING", title: "P15 Brennan",
+    if (style === "battle") { return demoBattle(); }
+    return { id: 1, kind: "catching", style, sectors: null, tag: "CATCHING", title: "P15 Brennan",
       detail: "0.4 s/lap faster · caught in ~3 laps",
       line: "Brennan, P15, 1.1 ahead. You're 0.4 a lap quicker. About 3 laps." };
   }
@@ -375,7 +442,7 @@
   // builds the overlay into an iframe, where there is no URL to read).
   if (params.get("bg") === "1" || document.body.dataset["bg"] === "1") { document.body.classList.add("bg"); }
   const demo = params.get("demo") ?? document.body.dataset["demo"] ?? null;
-  if (demo === "short" || demo === "radio") {
+  if (demo === "short" || demo === "radio" || demo === "battle") {
     apply(demoState(demo));
   } else {
     connect(params.get("ws") ?? DEFAULT_WS, 1);

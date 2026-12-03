@@ -4,6 +4,7 @@ import pytest
 
 from broadcast.detectors import BattleWatch, ClosingWatch, FastestLapWatch, FlagWatch, PitWatch
 from broadcast.popups import MAX_QUEUED, MIN_GAP_S, SHOW_S, Popup, PopupQueue
+from broadcast.sectors import SectorBook
 from broadcast.telemetry import FLAG_CAUTION, FLAG_CHECKERED, FLAG_WHITE, FLAG_YELLOW, STATE_RACING
 from tests.factory import car, field_of, make_info
 
@@ -53,7 +54,7 @@ def test_queue_is_capped() -> None:
 
 def test_battle_needs_two_laps_and_has_hysteresis() -> None:
     info = make_info(2)
-    watch = BattleWatch()
+    watch = BattleWatch(SectorBook())
     called = []
     # Car 1 sits 0.5 s behind car 0 (0.5 / 90 of a lap) for three laps.
     for step in range(31):
@@ -72,7 +73,7 @@ def test_battle_needs_two_laps_and_has_hysteresis() -> None:
 
 def test_battles_only_for_the_player_and_never_under_caution() -> None:
     info = make_info(3)
-    others, caution = BattleWatch(), BattleWatch()
+    others, caution = BattleWatch(SectorBook()), BattleWatch(SectorBook())
     found = []
     for step in range(31):
         lead = 2.0 + step * 0.1

@@ -10,6 +10,7 @@ from broadcast.detectors import BattleWatch, ClosingWatch, FastestLapWatch, Flag
 from broadcast.marks import MarkWatch, SwapWatch
 from broadcast.myrace import MyRaceWatch
 from broadcast.popups import Popup, PopupQueue
+from broadcast.sectors import SectorBook
 from broadcast.standings import Field, build_field
 from broadcast.telemetry import STATE_RACING, SURFACE_IN_PIT_STALL, Car
 from broadcast.tower import Highlights, build_tower
@@ -39,7 +40,8 @@ class Engine:
     def _reset(self, session_num: int) -> None:
         self._session = session_num
         self._last_time = 0.0
-        self._battles = BattleWatch()
+        self._sectors = SectorBook()
+        self._battles = BattleWatch(self._sectors)
         self._catching = ClosingWatch(ahead=True)
         self._pressure = ClosingWatch(ahead=False)
         self._fastest = FastestLapWatch()
@@ -77,6 +79,7 @@ class Engine:
         return {"v": PROTOCOL, "status": "live", "tower": self._tower, "popup": popup_json}
 
     def _detect(self, field: Field) -> list[Popup]:
+        self._sectors.update(field)
         found = self._battles.update(field)
         found += self._catching.update(field)
         found += self._pressure.update(field)

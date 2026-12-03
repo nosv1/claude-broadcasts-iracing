@@ -9,6 +9,7 @@ import itertools
 from typing import TYPE_CHECKING
 
 from broadcast.popups import Popup
+from broadcast.sectors import SectorBook, compare
 from broadcast.telemetry import (
     FLAG_CAUTION,
     FLAG_CAUTION_WAVING,
@@ -57,7 +58,8 @@ class BattleWatch:
     LAPS_TO_CALL = 2.0
     COOLDOWN_S = 300.0
 
-    def __init__(self) -> None:
+    def __init__(self, book: SectorBook) -> None:
+        self._book = book
         self._active: dict[frozenset[int], float] = {}  # pair -> trailing car's progress when it began
         self._called: dict[frozenset[int], float] = {}  # pair -> session time last called
 
@@ -107,13 +109,14 @@ class BattleWatch:
             return None
         _remember(self._called, pair, now)
         seconds = _same_lap_seconds(behind) or 0.0
+        me, rival = (ahead, behind) if ahead.car.idx == field.frame.player_idx else (behind, ahead)
         return Popup(
             key=f"battle:{min(pair)}:{max(pair)}", kind="battle",
             priority=65,
             tag=f"BATTLE FOR P{ahead.pos}", title=f"{ahead.driver.surname} vs {behind.driver.surname}",
             detail=f"{seconds:.1f} s apart · {int(laps)} laps running",
             line=f"Fight for P{ahead.pos}: {ahead.driver.surname} and {behind.driver.surname}, {seconds:.1f} apart.",
-            created=now, max_wait=20.0,
+            created=now, max_wait=20.0, sectors=compare(self._book, me, rival),
         )
 
 

@@ -9,6 +9,11 @@ Newest first. Update at sign-off, commit as Claude.
   fight. Battles, catching and pressure are off under caution: the pace car bunches the field (seen at Miami).
 - **New popups about Chris's race** (`myrace.py`): after lap 1, the race so far (every 6 min, only if his place
   changed), and the projected finish (last 15 min, from each car's recent lap times; ignores pit stops to come).
+- **Battle popup has an F1-style sector table** (`sectors.py`): his car vs the rival, last 3 clean laps, each cell in
+  the faster car's colour (silver = Chris, dark red = rival), on screen 12 s. Sector times come from each car's track
+  position; lap totals match iRacing's lap times to about 0.001 s (typical). Lap 1, pit laps and cautions don't count.
+- **Idea, asked 12-02: a track map.** Cars go on it by lap position; the shape can be drawn from one lap of his speed
+  and turn rate (Speed, YawRate: not in our recorder yet). Suggested spot: right side, under the LIVE card.
 - **Tonight's Miami race was not recorded:** the Stream Deck button starts the overlay without `--record`. Open:
   should the button always record (about 200 MB an hour)?
 - Untested on an oval: none of the recordings has been checked for a full-course caution.

@@ -14,6 +14,9 @@ from broadcast.telemetry import BadDataError
 
 MAX_SESSION_INFO_BYTES = 4 * 1024 * 1024
 DEFAULT_LAP_SECONDS = 90.0
+THIRDS = (0.0, 1 / 3, 2 / 3)  # sector starts when iRacing lists none
+MAX_SECTORS = 8
+MIN_SECTOR = 0.03  # a fraction of the lap; must be longer than a car moves between two frames
 
 # Free-text fields iRacing writes unquoted; quoting them keeps a stray colon or `#` from breaking the parse.
 _FREE_TEXT = re.compile(r"^(?P<key>\s*(?:DriverSetupName|UserName|TeamName|AbbrevName|Initials): )(?P<value>.+)$", re.M)
@@ -46,6 +49,7 @@ class SessionInfo:
     grid: Mapping[int, int]  # CarIdx -> starting position in class (from qualifying); empty when there was none
     wet_tires: frozenset[int]  # tire compound indexes that are wets (from the player's car)
     team_race: bool
+    sectors: tuple[float, ...] = THIRDS  # where each sector starts, as a fraction of the lap; the first is 0
 
     def is_race(self, session_num: int) -> bool:
         """True when this session number is a race."""
@@ -184,6 +188,22 @@ def _wet_tires(driver_info: Mapping[str, object]) -> frozenset[int]:
     )
 
 
+def _sectors(data: Mapping[str, object]) -> tuple[float, ...]:
+    """Sector starts from SplitTimeInfo; thirds when they're missing, too many, or not evenly usable."""
+    section = data.get("SplitTimeInfo")
+    entries = section.get("Sectors") if isinstance(section, Mapping) else None
+    if not isinstance(entries, list) or not 2 <= len(entries) <= MAX_SECTORS:
+        return THIRDS
+    raw = [e.get("SectorStartPct") if isinstance(e, Mapping) else None for e in entries]
+    starts = [float(v) for v in raw if isinstance(v, int | float) and not isinstance(v, bool)]
+    if len(starts) != len(entries) or starts[0] != 0.0:
+        return THIRDS
+    ends = [*starts[1:], 1.0]
+    if any(end - start < MIN_SECTOR for start, end in zip(starts, ends, strict=True)):
+        return THIRDS
+    return tuple(starts)
+
+
 def session_from_dict(data: Mapping[str, object]) -> SessionInfo:
     """Build SessionInfo from parsed YAML (or pyirsdk's sections). Raises BadDataError when a section is missing."""
     driver_info = _section(data, "DriverInfo")
@@ -204,4 +224,5 @@ def session_from_dict(data: Mapping[str, object]) -> SessionInfo:
         grid=_grid(data),
         wet_tires=_wet_tires(driver_info),
         team_race=team_race,
+        sectors=_sectors(data),
     )

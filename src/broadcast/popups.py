@@ -11,6 +11,7 @@ type Json = dict[str, object]
 MAX_QUEUED = 8
 MIN_GAP_S = 3.0
 SHOW_S = {"short": 6.0, "radio": 8.0}
+SECTORS_SHOW_S = 12.0  # a sector table takes longer to read
 
 # Which popups use the long radio style. Empty until Soma posts its own calls (Chris, 11-29): a "SOMA" line that
 # nobody hears on the stream audio would confuse viewers. Open item: which moments get radio once Soma is wired.
@@ -30,6 +31,12 @@ class Popup:
     line: str
     created: float
     max_wait: float = 15.0
+    sectors: Json | None = None  # the battle popup's sector table (sectors.compare)
+
+    @property
+    def seconds(self) -> float:
+        """How long it stays on screen."""
+        return SHOW_S[self.style] if self.sectors is None else SECTORS_SHOW_S
 
     @property
     def style(self) -> str:
@@ -39,7 +46,7 @@ class Popup:
     def to_json(self, serial: int) -> Json:
         """The popup as the overlay page receives it; `serial` tells the page it is a new one."""
         return {"id": serial, "kind": self.kind, "style": self.style, "tag": self.tag, "title": self.title,
-                "detail": self.detail, "line": self.line}
+                "detail": self.detail, "line": self.line, "sectors": self.sectors}
 
 
 class PopupQueue:
@@ -84,5 +91,5 @@ class PopupQueue:
         best = max(self._waiting, key=lambda p: (p.priority, -p.created))
         self._waiting.remove(best)
         self._showing = best
-        self._until = now + SHOW_S[best.style]
+        self._until = now + best.seconds
         self._serial += 1
