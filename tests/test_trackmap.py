@@ -8,7 +8,8 @@ import pytest
 
 from broadcast.ask import NO, answer_means_record
 from broadcast.telemetry import frame_from_vars
-from broadcast.trackmap import POINTS, SIZE, MapStore, MapWatch, place, shape_of
+from broadcast.trackmap import POINTS, SIZE, MapStore, MapWatch, flash_marks, place, shape_of
+from broadcast.trouble import TroubleWatch
 from tests.factory import car, field_of, make_info, make_vars
 
 if TYPE_CHECKING:
@@ -29,7 +30,7 @@ def circle(now: float, *, pit: bool = False) -> Field:
 
 def drive(watch: MapWatch, seconds: float, pit_at: float = -1.0) -> None:
     for step in range(int(seconds * 10)):
-        watch.update(circle(step / 10, pit=abs(step / 10 - pit_at) < 0.05))
+        watch.update(circle(step / 10, pit=abs(step / 10 - pit_at) < 0.05), {})
 
 
 def test_one_lap_teaches_the_shape() -> None:
@@ -62,11 +63,12 @@ def test_a_saved_shape_is_used_at_once_and_a_bad_file_is_ignored(tmp_path: Path)
     assert store.load(7) is None
     drive(MapWatch(store), 75.0)
     watch = MapWatch(store)
-    drawn = watch.update(circle(0.0))
+    drawn = watch.update(circle(0.0), {1: "REPAIR"})
     assert drawn is not None
     cars = drawn["cars"]
     assert isinstance(cars, list)
     assert [c["kind"] for c in cars] == ["car", "me"] or [c["kind"] for c in cars] == ["lead", "me"]
+    assert [c["flash"] for c in cars] == ["repair", None]
     (tmp_path / "tracks" / "7.json").write_text("[[1, 2]]", encoding="utf-8")
     assert store.load(7) is None
     (tmp_path / "tracks" / "7.json").write_text("{", encoding="utf-8")
@@ -89,3 +91,30 @@ def test_only_a_clear_no_skips_recording() -> None:
     assert not answer_means_record(f"{NO}\r\n")
     assert answer_means_record("6\r\n")
     assert answer_means_record("-1\r\n")  # nobody answered
+
+
+def test_flash_marks_put_flags_over_yellow_and_skip_blue() -> None:
+    assert flash_marks({1: "BLACK", 2: "BLUE", 3: "BLUE"}, frozenset({1, 2})) == {1: "BLACK", 2: "YELLOW"}
+
+
+def trouble_at(watch: TroubleWatch, spots: list[float]) -> list[frozenset[int]]:
+    """Car 1 at each spot, half a second apart; car 0 drives normally (a 90 s lap)."""
+    found = []
+    for step, spot in enumerate(spots):
+        cars = {0: car(2.0 + step * 0.5 / 90), 1: car(spot)}
+        found.append(watch.update(field_of(cars, make_info(2), SessionTime=100.0 + step * 0.5)))
+    return found
+
+
+def test_a_car_that_stops_is_in_trouble_until_it_gets_going() -> None:
+    moving = [2.5 + step * 0.5 / 90 for step in range(4)]
+    stopped = [moving[-1]] * 6
+    again = [moving[-1] + step * 0.5 / 90 for step in range(1, 3)]
+    found = trouble_at(TroubleWatch(), moving + stopped + again)
+    assert found[3] == frozenset()
+    assert found[9] == frozenset({1})
+    assert found[-1] == frozenset()
+
+
+def test_a_car_waiting_on_the_grid_is_not_in_trouble() -> None:
+    assert trouble_at(TroubleWatch(), [1.9] * 10)[-1] == frozenset()

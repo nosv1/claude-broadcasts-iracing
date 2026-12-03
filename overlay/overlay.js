@@ -14,7 +14,7 @@
  * @typedef {{me: string, rival: string, columns: string[], rows: {lap: string, cells: Cell[]}[]}} Sectors
  * @typedef {{id: number, kind: string, style: string, tag: string, title: string, detail: string, line: string,
  *   sectors: Sectors | null}} Popup
- * @typedef {{x: number, y: number, kind: string, color: string}} Dot
+ * @typedef {{x: number, y: number, kind: string, color: string, flash: string | null}} Dot
  * @typedef {{path: [number, number][], cars: Dot[], me: string}} TrackMap
  * @typedef {{status: string, tower: Tower | null, popup: Popup | null, map: TrackMap | null}} State
  */
@@ -36,10 +36,13 @@
   const MAX_DOTS = 64;
   const MAP_SIZE = 1000;
   const SVG = "http://www.w3.org/2000/svg";
-  const DOTS = new Map([["pit", 18], ["car", 24], ["lead", 30], ["me", 40]]); // radius by kind
+  const DOTS = new Map([["pit", 22], ["car", 24], ["lead", 30], ["me", 40]]); // radius by kind
   const COLOR = /^#[0-9a-f]{6}$/;
   const MARKS = new Set(["black", "slow", "repair", "tow", "dq", "blue"]);
   const WHO = new Set(["me", "rival", "even"]);
+  const FLASHES = new Set(["dq", "tow", "black", "slow", "repair", "yellow"]);
+  const FLASH_MS = 1000; // one blink; matches the CSS
+  const FLASH_RADIUS = 36;
   const FLAGS = new Set(["green", "yellow", "caution", "white", "checkered"]);
 
   const towerEl = document.getElementById("tower");
@@ -211,7 +214,8 @@
     const kind = text(raw, "kind");
     const color = text(raw, "color");
     if (kind === null || !DOTS.has(kind) || color === null || !COLOR.test(color)) { return null; }
-    return { x: raw.x, y: raw.y, kind, color };
+    const flash = text(raw, "flash");
+    return { x: raw.x, y: raw.y, kind, color, flash: flash !== null && FLASHES.has(flash) ? flash : null };
   }
 
   /** The track map; a malformed one is left out and the rest still shows.
@@ -349,6 +353,17 @@
     return /** @type {SVGElement} */ (e);
   }
 
+  /** One car. The map is redrawn several times a second, so a flash starts part-way through its blink to stay in step.
+   * @param {Dot} car @returns {SVGElement} */
+  function dot(car) {
+    const size = DOTS.get(car.kind) ?? 0;
+    const e = svg("circle", { cx: String(car.x), cy: String(car.y), fill: car.color,
+      r: String(car.flash === null ? size : Math.max(size, FLASH_RADIUS)),
+      class: "dot " + car.kind + (car.flash === null ? "" : " flash fl-" + car.flash) });
+    if (car.flash !== null) { e.style.animationDelay = `-${String(Date.now() % FLASH_MS)}ms`; }
+    return e;
+  }
+
   /** The track, its start line, a dot per car (the player last, on top), and a key.
    * @param {HTMLElement} target @param {TrackMap} map */
   function drawMap(target, map) {
@@ -364,12 +379,10 @@
       root.append(svg("rect", { x: "-7", y: "-38", width: "14", height: "76", class: "start",
         transform: `translate(${String(first[0])} ${String(first[1])}) rotate(${String(turn)})` }));
     }
-    for (const car of map.cars) {
-      root.append(svg("circle", { cx: String(car.x), cy: String(car.y), r: String(DOTS.get(car.kind) ?? 0),
-        class: "dot " + car.kind, fill: car.color }));
-    }
+    root.append(...map.cars.map((car) => dot(car)));
     const key = el("div", "map-key");
     key.append(el("i", "me"), el("span", null, map.me), el("i", "lead"), el("span", null, "Leader"));
+    if (map.cars.some((car) => car.kind === "pit")) { key.append(el("i", "pit"), el("span", null, "Pits")); }
     target.replaceChildren(root, key);
   }
 
@@ -499,9 +512,11 @@
       const a = i / 120 * 2 * Math.PI;
       path.push([Math.round(500 + 470 * Math.cos(a)), Math.round(220 + (210 + 90 * Math.cos(2 * a)) * Math.sin(a))]);
     }
-    const spots = [[4, "car"], [9, "car"], [30, "lead"], [52, "car"], [60, "pit"], [88, "car"], [93, "me"]];
-    const cars = spots.map(([i, kind]) => ({ x: path[Number(i)]?.[0] ?? 0, y: path[Number(i)]?.[1] ?? 0,
-      kind: String(kind), color: "#9a998f" }));
+    /** @type {[number, string, string | null][]} */
+    const spots = [[4, "car", null], [9, "car", null], [18, "car", "yellow"], [30, "lead", null], [45, "car", "black"],
+      [52, "car", null], [60, "pit", null], [75, "car", "repair"], [88, "car", null], [93, "me", null]];
+    const cars = spots.map(([i, kind, flash]) => ({ flash, x: path[i]?.[0] ?? 0, y: path[i]?.[1] ?? 0,
+      kind, color: "#9a998f" }));
     return { path, cars, me: "Seagraves" };
   }
 

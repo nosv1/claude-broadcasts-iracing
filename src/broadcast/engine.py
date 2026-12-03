@@ -14,7 +14,8 @@ from broadcast.sectors import SectorBook
 from broadcast.standings import Field, build_field
 from broadcast.telemetry import STATE_RACING, SURFACE_IN_PIT_STALL, Car
 from broadcast.tower import Highlights, build_tower
-from broadcast.trackmap import MapStore, MapWatch
+from broadcast.trackmap import MapStore, MapWatch, flash_marks
+from broadcast.trouble import TroubleWatch
 from broadcast.weather import WeatherWatch
 
 if TYPE_CHECKING:
@@ -53,6 +54,7 @@ class Engine:
         self._swaps = SwapWatch()
         self._weather = WeatherWatch()
         self._my_race = MyRaceWatch()
+        self._trouble = TroubleWatch()
         self._queue = PopupQueue()
         self._grid: dict[int, int] = {}
         self._state = -1
@@ -79,7 +81,7 @@ class Engine:
             self._tower = build_tower(field, self._grid, highlights)
             self._tower_at = frame.session_time
         return {"v": PROTOCOL, "status": "live", "tower": self._tower, "popup": popup_json,
-                "map": self._map.update(field)}
+                "map": self._map.update(field, flash_marks(self._marks.marks, self._trouble.update(field)))}
 
     def _detect(self, field: Field) -> list[Popup]:
         self._sectors.update(field)

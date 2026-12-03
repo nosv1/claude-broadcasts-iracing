@@ -12,7 +12,7 @@ import math
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
     from pathlib import Path
 
     from broadcast.standings import Field, Standing
@@ -32,6 +32,8 @@ MIN_LENGTH_M = 200.0
 MAX_CLOSE_ERROR = 0.05  # the lap must come back to its start within this share of its length
 MAX_FILE_BYTES = 100_000
 EVERY_S = 0.2
+# Marks that flash a car's dot. Not blue: advisory, and it can last for minutes.
+FLASHES = frozenset({"DQ", "TOW", "BLACK", "SLOW", "REPAIR", "YELLOW"})
 
 
 def _close(samples: Sequence[tuple[float, float, float]]) -> list[tuple[float, float, float]]:
@@ -131,8 +133,8 @@ class MapWatch:
         """The track's shape, once known."""
         return self._shape
 
-    def update(self, field: Field) -> Json | None:
-        """The map to show now, or None while the shape isn't known."""
+    def update(self, field: Field, marks: Mapping[int, str]) -> Json | None:
+        """The map to show now, or None while the shape isn't known. `marks`: CarIdx -> its mark (flash_marks)."""
         if field.info.track_id != self._track:
             self._track, self._samples, self._json = field.info.track_id, None, None
             known = self._store is not None and self._track > 0
@@ -141,7 +143,7 @@ class MapWatch:
             self._learn(field.frame)
         now = field.frame.session_time
         if self._shape is not None and not 0 <= now - self._drawn_at < EVERY_S:
-            self._drawn_at, self._json = now, draw(field, self._shape)
+            self._drawn_at, self._json = now, draw(field, self._shape, marks)
         return self._json
 
     def _learn(self, frame: Frame) -> None:
@@ -185,7 +187,14 @@ def _kind(field: Field, row: Standing) -> str:
     return "lead" if row.pos == 1 and mine else "car"
 
 
-def draw(field: Field, shape: Sequence[Point]) -> Json:
+def flash_marks(marks: Mapping[int, str], trouble: frozenset[int]) -> dict[int, str]:
+    """Each car's mark for the map: its driver mark, or YELLOW when it has none (or only blue) and is in trouble."""
+    out = dict.fromkeys(trouble, "YELLOW")
+    out.update({idx: mark for idx, mark in marks.items() if mark in FLASHES})
+    return out
+
+
+def draw(field: Field, shape: Sequence[Point], marks: Mapping[int, str]) -> Json:
     """The map as the page gets it. The player comes last, so it is drawn on top."""
     cars: list[Json] = []
     for group in field.classes.values():
@@ -194,7 +203,8 @@ def draw(field: Field, shape: Sequence[Point]) -> Json:
                 continue
             x, y = place(shape, row.car.lap_pct)
             color = row.driver.class_color if field.info.multiclass else "#9a998f"
-            cars.append({"x": x, "y": y, "kind": _kind(field, row), "color": color})
+            cars.append({"x": x, "y": y, "kind": _kind(field, row), "color": color,
+                         "flash": marks[row.car.idx].lower() if row.car.idx in marks else None})
     order = {"pit": 0, "car": 1, "lead": 2, "me": 3}
     cars.sort(key=lambda c: order[str(c["kind"])])
     me = "" if field.me is None else field.me.driver.surname

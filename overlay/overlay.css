@@ -71,7 +71,7 @@ body[data-state="waiting"] .bug .live::before { background: var(--dim); }
 .row.me .d.up { color: #1d6b3a; }
 .row.me .d.dn { color: #8f2620; }
 .row.ir { box-shadow: inset 0 -.12rem 0 #c9c8c0; }
-.row.ir::after { content: "iR"; position: absolute; right: -2rem; bottom: -.5rem; padding: .08rem .3rem;
+.row.ir::after { content: "iR +/\2212"; position: absolute; left: calc(100% + .5rem); bottom: -.5rem; padding: .08rem .3rem;
   font-size: .55rem; font-weight: 800; letter-spacing: .12em; color: var(--ink); background: #c9c8c0; border-radius: .2rem; }
 .skip { display: flex; justify-content: flex-end; align-items: center; height: 1.15rem; padding: 0 2.65rem 0 .55rem;
   font-size: .68rem; font-weight: 600; letter-spacing: .06em; color: var(--dim); border-top: 1px solid var(--line);
@@ -209,21 +209,32 @@ body[data-state="waiting"] .bug .live::before { background: var(--dim); }
 .sec-key i { width: .8rem; height: .8rem; padding: 0; }
 .sec-key span { margin-right: .8rem; overflow: hidden; text-overflow: ellipsis; }
 
-/* Track map, under the LIVE card (Chris, 12-02). Solid like every panel; redrawn 5 times a second, never animated. */
-.map { position: absolute; right: var(--safe-x); top: calc(var(--safe-y) + 4rem); width: 15rem; padding: .6rem .7rem;
-  border-radius: .45rem; background: linear-gradient(135deg, var(--bg2), var(--bg) 50%, var(--bg2)); }
+/* Track map, under the LIVE card, with no panel behind it (Chris, 12-02): dark outlines keep it readable over video.
+   Redrawn 5 times a second. The only thing that animates is the dot of a car with a flag. */
+.map { position: absolute; right: var(--safe-x); top: calc(var(--safe-y) + 4rem); width: 15rem;
+  transition: opacity .4s; }
 .map[hidden] { display: none; }
 .map svg { display: block; width: 100%; max-height: 13rem; }
 .map .road { fill: none; stroke: #0f0f0b; stroke-width: 44; stroke-linejoin: round; }
 .map .line { fill: none; stroke: #6b6a60; stroke-width: 26; stroke-linejoin: round; }
 .map .start { fill: #fff; }
 .map .dot { stroke: #0f0f0b; stroke-width: 6; }
-.map .dot.pit { fill: #4a4a42; }
+.map .dot.pit { fill: #0f0f0b; stroke: var(--pit); stroke-width: 10; }
 .map .dot.lead { fill: #f2c14e; }
 .map .dot.me { fill: #f0f0f0; stroke: #e2382f; stroke-width: 14; }
-.map-key { display: flex; justify-content: center; align-items: center; gap: .4rem; margin-top: .35rem; font-size: .72rem;
+.map .flash { animation: mapflash 1s step-end infinite; --other: #0f0f0b; stroke: #0f0f0b; stroke-width: 8; }
+.map .fl-black { --fl: #000; --other: #fff; stroke: #fff; }
+.map .fl-dq { --fl: var(--down); --other: #fff; }
+.map .fl-repair { --fl: #f2701e; }
+.map .fl-slow { --fl: #f2994a; }
+.map .fl-tow, .map .fl-yellow { --fl: #ffd400; }
+@keyframes mapflash { 0% { fill: var(--fl); } 50% { fill: var(--other); } }
+@media (prefers-reduced-motion: reduce) { .map .flash { animation: none; fill: var(--fl); } }
+.map-key { text-shadow: 0 0 .15rem #000, 0 0 .15rem #000, 0 0 .3rem #000, 0 .05rem .1rem #000; display: flex; justify-content: center; align-items: center; gap: .4rem; margin-top: .35rem; font-size: .72rem;
   font-weight: 600; white-space: nowrap; }
 .map-key i { width: .7rem; height: .7rem; border-radius: 50%; }
 .map-key i.me { background: #f0f0f0; box-shadow: 0 0 0 .13rem #e2382f; }
+.map-key i { outline: .06rem solid #0f0f0b; }
 .map-key i.lead { background: #f2c14e; }
+.map-key i.pit { background: #0f0f0b; box-shadow: inset 0 0 0 .15rem var(--pit); }
 .map-key span { margin-right: .5rem; overflow: hidden; text-overflow: ellipsis; }
