@@ -220,7 +220,7 @@ body[data-state="waiting"] .bug .live::before { background: var(--dim); }
 .map .start { fill: #fff; }
 .map .dot { stroke: #0f0f0b; stroke-width: 6; }
 .map .dot.pit { fill: #4a4a42; }
-.map .dot.lead { fill: #f2c14e; }
+.map .dot.lead { fill: var(--purple); }
 .map .dot.me { fill: #f0f0f0; stroke-width: 10; }
 .map .flash { animation: mapflash 1s step-end infinite; --other: #0f0f0b; stroke: #0f0f0b; stroke-width: 8; }
 .map .fl-black { --fl: #000; --other: #fff; stroke: #fff; }
@@ -235,5 +235,5 @@ body[data-state="waiting"] .bug .live::before { background: var(--dim); }
 .map-key i { width: .7rem; height: .7rem; border-radius: 50%; }
 .map-key i.me { background: var(--silver); }
 .map-key i { outline: .06rem solid #0f0f0b; }
-.map-key i.lead { background: #f2c14e; }
+.map-key i.lead { background: var(--purple); }
 .map-key span { margin-right: .5rem; overflow: hidden; text-overflow: ellipsis; }
