@@ -24,6 +24,11 @@ Newest first. Update at sign-off, commit as Claude.
 - **The Stream Deck button asks whether to record** as it starts the overlay (his idea: decide on the day). No answer
   in 20 s means record (Claude's call). Tonight's Miami race was not recorded: the button never passed `--record`.
 - Untested on an oval: none of the recordings has been checked for a full-course caution.
+- **Signed off 12-02:** he watched the Oulton replay and the map looks good.
+- **Next:** press the real Stream Deck key once (question, then recording) before a stream; run the map live; a real oval
+  caution. His key is still the plain Open action; swapping it for **Mo v0 > Overlay on/off** gives the logo and LIVE/OFF.
+- **Ideas:** he may want his Stream Deck redesigned later. On lap 1-2 nearly every tower position is red (everyone is in
+  a fight), so the red says little then: ask him about it.
 
 ## 2026-11-29 (desktop, night)
 
