@@ -15,8 +15,9 @@ Newest first. Update at sign-off, commit as Claude.
 - **Track map under the LIVE card** (`trackmap.py`, his pick). The shape is learned from Chris's first full lap outside
   the pits (heading + speed), saved in `tracks/<TrackID>.json` (gitignored), redrawn 5 times a second. Four tracks
   learned from Soma's recordings look right. The 11-29 Sebring recording can't teach one (no heading or speed in it).
-- **Map look (his picks):** no panel behind it (an exception to "no transparency"), pit cars are hollow rings with a
-  key. Dots flash for black, meatball, slowdown, tow and DQ; yellow means stopped or crawling on track (`trouble.py`:
+- **Map look (his picks):** no panel behind it (an exception to "no transparency"), pit cars are plain
+  dark dots that never flash (rings with a key were tried and dropped), his dot is silver (a red ring was out of theme).
+  Dots flash for black, meatball, slowdown, tow and DQ; yellow means stopped or crawling on track (`trouble.py`:
   iRacing doesn't say who caused a yellow). Blue doesn't flash (Claude's call: it can last minutes).
 - The tower's iR tag now reads "iR +/−". The title's grey-to-white gradient stays.
 - **The Stream Deck button asks whether to record** as it starts the overlay (his idea: decide on the day). No answer

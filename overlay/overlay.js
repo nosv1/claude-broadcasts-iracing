@@ -36,7 +36,7 @@
   const MAX_DOTS = 64;
   const MAP_SIZE = 1000;
   const SVG = "http://www.w3.org/2000/svg";
-  const DOTS = new Map([["pit", 22], ["car", 24], ["lead", 30], ["me", 40]]); // radius by kind
+  const DOTS = new Map([["pit", 18], ["car", 24], ["lead", 30], ["me", 40]]); // radius by kind
   const COLOR = /^#[0-9a-f]{6}$/;
   const MARKS = new Set(["black", "slow", "repair", "tow", "dq", "blue"]);
   const WHO = new Set(["me", "rival", "even"]);
@@ -382,7 +382,6 @@
     root.append(...map.cars.map((car) => dot(car)));
     const key = el("div", "map-key");
     key.append(el("i", "me"), el("span", null, map.me), el("i", "lead"), el("span", null, "Leader"));
-    if (map.cars.some((car) => car.kind === "pit")) { key.append(el("i", "pit"), el("span", null, "Pits")); }
     target.replaceChildren(root, key);
   }
 

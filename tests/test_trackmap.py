@@ -8,7 +8,7 @@ import pytest
 
 from broadcast.ask import NO, answer_means_record
 from broadcast.telemetry import frame_from_vars
-from broadcast.trackmap import POINTS, SIZE, MapStore, MapWatch, flash_marks, place, shape_of
+from broadcast.trackmap import POINTS, SIZE, MapStore, MapWatch, draw, flash_marks, place, shape_of
 from broadcast.trouble import TroubleWatch
 from tests.factory import car, field_of, make_info, make_vars
 
@@ -91,6 +91,13 @@ def test_only_a_clear_no_skips_recording() -> None:
     assert not answer_means_record(f"{NO}\r\n")
     assert answer_means_record("6\r\n")
     assert answer_means_record("-1\r\n")  # nobody answered
+
+
+def test_a_car_in_the_pits_never_flashes() -> None:
+    square = ((0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0))
+    cars = draw(circle(0.0, pit=True), square, {0: "BLACK", 1: "BLACK"})["cars"]
+    assert isinstance(cars, list)
+    assert [c["flash"] for c in cars] == ["black", None]  # the player, in the pits, is drawn last
 
 
 def test_flash_marks_put_flags_over_yellow_and_skip_blue() -> None:

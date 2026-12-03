@@ -219,9 +219,9 @@ body[data-state="waiting"] .bug .live::before { background: var(--dim); }
 .map .line { fill: none; stroke: #6b6a60; stroke-width: 26; stroke-linejoin: round; }
 .map .start { fill: #fff; }
 .map .dot { stroke: #0f0f0b; stroke-width: 6; }
-.map .dot.pit { fill: #0f0f0b; stroke: var(--pit); stroke-width: 10; }
+.map .dot.pit { fill: #4a4a42; }
 .map .dot.lead { fill: #f2c14e; }
-.map .dot.me { fill: #f0f0f0; stroke: #e2382f; stroke-width: 14; }
+.map .dot.me { fill: #f0f0f0; stroke-width: 10; }
 .map .flash { animation: mapflash 1s step-end infinite; --other: #0f0f0b; stroke: #0f0f0b; stroke-width: 8; }
 .map .fl-black { --fl: #000; --other: #fff; stroke: #fff; }
 .map .fl-dq { --fl: var(--down); --other: #fff; }
@@ -233,8 +233,7 @@ body[data-state="waiting"] .bug .live::before { background: var(--dim); }
 .map-key { text-shadow: 0 0 .15rem #000, 0 0 .15rem #000, 0 0 .3rem #000, 0 .05rem .1rem #000; display: flex; justify-content: center; align-items: center; gap: .4rem; margin-top: .35rem; font-size: .72rem;
   font-weight: 600; white-space: nowrap; }
 .map-key i { width: .7rem; height: .7rem; border-radius: 50%; }
-.map-key i.me { background: #f0f0f0; box-shadow: 0 0 0 .13rem #e2382f; }
+.map-key i.me { background: var(--silver); }
 .map-key i { outline: .06rem solid #0f0f0b; }
 .map-key i.lead { background: #f2c14e; }
-.map-key i.pit { background: #0f0f0b; box-shadow: inset 0 0 0 .15rem var(--pit); }
 .map-key span { margin-right: .5rem; overflow: hidden; text-overflow: ellipsis; }

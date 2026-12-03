@@ -203,8 +203,10 @@ def draw(field: Field, shape: Sequence[Point], marks: Mapping[int, str]) -> Json
                 continue
             x, y = place(shape, row.car.lap_pct)
             color = row.driver.class_color if field.info.multiclass else "#9a998f"
+            # A car in the pits never flashes: it was distracting (Chris, 12-02).
+            mark = None if row.car.on_pit_road else marks.get(row.car.idx)
             cars.append({"x": x, "y": y, "kind": _kind(field, row), "color": color,
-                         "flash": marks[row.car.idx].lower() if row.car.idx in marks else None})
+                         "flash": None if mark is None else mark.lower()})
     order = {"pit": 0, "car": 1, "lead": 2, "me": 3}
     cars.sort(key=lambda c: order[str(c["kind"])])
     me = "" if field.me is None else field.me.driver.surname
