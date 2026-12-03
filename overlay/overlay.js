@@ -14,7 +14,9 @@
  * @typedef {{me: string, rival: string, columns: string[], rows: {lap: string, cells: Cell[]}[]}} Sectors
  * @typedef {{id: number, kind: string, style: string, tag: string, title: string, detail: string, line: string,
  *   sectors: Sectors | null}} Popup
- * @typedef {{status: string, tower: Tower | null, popup: Popup | null}} State
+ * @typedef {{x: number, y: number, kind: string, color: string}} Dot
+ * @typedef {{path: [number, number][], cars: Dot[], me: string}} TrackMap
+ * @typedef {{status: string, tower: Tower | null, popup: Popup | null, map: TrackMap | null}} State
  */
 
 // One block instead of an IIFE: its declarations stay out of the global scope, and each function is held to the
@@ -30,6 +32,11 @@
   const MAX_TEXT = 200;
   const MAX_COLUMNS = 9;
   const MAX_LAPS = 4;
+  const MAX_POINTS = 400;
+  const MAX_DOTS = 64;
+  const MAP_SIZE = 1000;
+  const SVG = "http://www.w3.org/2000/svg";
+  const DOTS = new Map([["pit", 18], ["car", 24], ["lead", 30], ["me", 40]]); // radius by kind
   const COLOR = /^#[0-9a-f]{6}$/;
   const MARKS = new Set(["black", "slow", "repair", "tow", "dq", "blue"]);
   const WHO = new Set(["me", "rival", "even"]);
@@ -37,14 +44,16 @@
 
   const towerEl = document.getElementById("tower");
   const popEl = document.getElementById("pop");
-  if (!towerEl || !popEl) {
-    throw new Error("overlay: #tower or #pop is missing from the page");
+  const mapEl = document.getElementById("map");
+  if (!towerEl || !popEl || !mapEl) {
+    throw new Error("overlay: #tower, #pop or #map is missing from the page");
   }
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /** Page state shared by the socket handlers and the renderers: what is on screen now. */
   const shown = {
     towerText: "null",
+    mapText: "null",
     /** @type {number} */ popupId: -1,
     /** @type {Animation | null} */ popAnim: null,
     /** @type {number} */ offlineTimer: 0,
@@ -191,6 +200,35 @@
     return { id: raw.id, kind, style, tag, title, detail, line, sectors: readSectors(raw.sectors) };
   }
 
+  /** A number on the map (0 to 1000). @param {unknown} v @returns {v is number} */
+  function onMap(v) {
+    return typeof v === "number" && v >= 0 && v <= MAP_SIZE;
+  }
+
+  /** @param {unknown} raw @returns {Dot | null} */
+  function readDot(raw) {
+    if (!isObject(raw) || !onMap(raw.x) || !onMap(raw.y)) { return null; }
+    const kind = text(raw, "kind");
+    const color = text(raw, "color");
+    if (kind === null || !DOTS.has(kind) || color === null || !COLOR.test(color)) { return null; }
+    return { x: raw.x, y: raw.y, kind, color };
+  }
+
+  /** The track map; a malformed one is left out and the rest still shows.
+   * @param {unknown} raw @returns {TrackMap | null} */
+  function readMap(raw) {
+    if (!isObject(raw) || !Array.isArray(raw.path) || !Array.isArray(raw.cars)) { return null; }
+    const me = text(raw, "me");
+    /** @type {[number, number][]} */
+    const path = [];
+    for (const p of raw.path.slice(0, MAX_POINTS)) {
+      if (!Array.isArray(p) || !onMap(p[0]) || !onMap(p[1])) { return null; }
+      path.push([p[0], p[1]]);
+    }
+    const cars = raw.cars.slice(0, MAX_DOTS).map((c) => readDot(c)).filter((c) => c !== null);
+    return me === null || path.length < 3 ? null : { path, cars, me };
+  }
+
   /** @param {string} message @returns {State | null} */
   function readState(message) {
     let raw;
@@ -209,7 +247,7 @@
     const tower = raw.tower === null ? null : readTower(raw.tower);
     const popup = raw.popup === null ? null : readPopup(raw.popup);
     if ((raw.tower !== null && tower === null) || (raw.popup !== null && popup === null)) { return null; }
-    return { status, tower, popup };
+    return { status, tower, popup, map: readMap(raw.map) };
   }
 
   // ---------- Drawing. ----------
@@ -274,14 +312,16 @@
     const box = el("div", "sec");
     const grid = el("div", "sec-grid");
     grid.style.gridTemplateColumns = "auto repeat(" + String(data.columns.length) + ", minmax(3.1rem, 1fr))";
-    grid.append(el("span", "sec-h"), ...data.columns.map((c) => el("span", "sec-h", c)));
+    const last = data.columns.length - 1; // the lap total, set apart from the sectors
+    grid.append(el("span", "sec-h"), ...data.columns.map((c, i) => el("span", i === last ? "sec-h total" : "sec-h", c)));
     for (const row of data.rows) {
-      grid.append(el("span", "sec-lap", row.lap), ...row.cells.map((c) => el("span", "sec-c " + c.who, c.text)));
+      grid.append(el("span", "sec-lap", row.lap),
+        ...row.cells.map((c, i) => el("span", "sec-c " + c.who + (i === last ? " total" : ""), c.text)));
     }
     const key = el("div", "sec-key");
-    key.append(el("i", "sec-c me"), el("span", null, data.me + " faster"), el("i", "sec-c rival"),
-      el("span", null, data.rival + " faster"));
-    box.append(grid, key);
+    key.append(el("b", null, "Seconds faster:"), el("i", "sec-c me"), el("span", null, data.me), el("i", "sec-c rival"),
+      el("span", null, data.rival));
+    box.append(key, grid);
     return box;
   }
 
@@ -300,6 +340,46 @@
     target.replaceChildren(el("div", "pop-tag", popup.tag), el("div", "pop-title", popup.title),
       el("div", "pop-detail", popup.detail));
     if (popup.sectors !== null) { target.append(sectorTable(popup.sectors)); }
+  }
+
+  /** @param {string} tag @param {Record<string, string>} attrs @returns {SVGElement} */
+  function svg(tag, attrs) {
+    const e = document.createElementNS(SVG, tag);
+    for (const [key, value] of Object.entries(attrs)) { e.setAttribute(key, value); }
+    return /** @type {SVGElement} */ (e);
+  }
+
+  /** The track, its start line, a dot per car (the player last, on top), and a key.
+   * @param {HTMLElement} target @param {TrackMap} map */
+  function drawMap(target, map) {
+    const pad = 60;
+    const width = Math.max(...map.path.map((p) => p[0]));
+    const height = Math.max(...map.path.map((p) => p[1]));
+    const root = svg("svg", { viewBox: [-pad, -pad, width + 2 * pad, height + 2 * pad].join(" ") });
+    const line = "M" + map.path.map((p) => p.join(",")).join("L") + "Z";
+    root.append(svg("path", { d: line, class: "road" }), svg("path", { d: line, class: "line" }));
+    const [first, second] = map.path;
+    if (first !== undefined && second !== undefined) {
+      const turn = Math.atan2(second[1] - first[1], second[0] - first[0]) * 180 / Math.PI;
+      root.append(svg("rect", { x: "-7", y: "-38", width: "14", height: "76", class: "start",
+        transform: `translate(${String(first[0])} ${String(first[1])}) rotate(${String(turn)})` }));
+    }
+    for (const car of map.cars) {
+      root.append(svg("circle", { cx: String(car.x), cy: String(car.y), r: String(DOTS.get(car.kind) ?? 0),
+        class: "dot " + car.kind, fill: car.color }));
+    }
+    const key = el("div", "map-key");
+    key.append(el("i", "me"), el("span", null, map.me), el("i", "lead"), el("span", null, "Leader"));
+    target.replaceChildren(root, key);
+  }
+
+  /** @param {HTMLElement} target @param {TrackMap | null} map */
+  function showMap(target, map) {
+    const mapText = JSON.stringify(map);
+    if (mapText === shown.mapText) { return; }
+    shown.mapText = mapText;
+    target.hidden = map === null;
+    if (map === null) { target.replaceChildren(); } else { drawMap(target, map); }
   }
 
   /** @param {HTMLElement} target @param {boolean} entering */
@@ -342,11 +422,12 @@
       shown.towerText = towerText;
       if (state.tower === null) { towerEl.replaceChildren(); } else { drawTower(towerEl, state.tower); }
     }
+    if (mapEl) { showMap(mapEl, state.map); }
     showPopup(state.popup);
   }
 
   /** @type {State} */
-  const OFFLINE = { status: "offline", tower: null, popup: null };
+  const OFFLINE = { status: "offline", tower: null, popup: null, map: null };
 
   /** The overlay process is gone (socket closed for a few seconds): clear everything and show nothing. */
   function goOff() {
@@ -410,6 +491,20 @@
       line: "Brennan, P15, 1.1 ahead. You're 0.4 a lap quicker. About 3 laps." };
   }
 
+  /** A made-up track with a few cars. @returns {TrackMap} */
+  function demoMap() {
+    /** @type {[number, number][]} */
+    const path = [];
+    for (let i = 0; i < 120; i += 1) {
+      const a = i / 120 * 2 * Math.PI;
+      path.push([Math.round(500 + 470 * Math.cos(a)), Math.round(220 + (210 + 90 * Math.cos(2 * a)) * Math.sin(a))]);
+    }
+    const spots = [[4, "car"], [9, "car"], [30, "lead"], [52, "car"], [60, "pit"], [88, "car"], [93, "me"]];
+    const cars = spots.map(([i, kind]) => ({ x: path[Number(i)]?.[0] ?? 0, y: path[Number(i)]?.[1] ?? 0,
+      kind: String(kind), color: "#9a998f" }));
+    return { path, cars, me: "Seagraves" };
+  }
+
   /** @param {string} style @returns {State} */
   function demoState(style) {
     /** @type {(CarRow | SkipRow)[]} */
@@ -431,7 +526,7 @@
     const flag = document.body.dataset["flag"] ?? null;
     const labels = { green: "GREEN FLAG", yellow: "YELLOW", caution: "CAUTION", white: "FINAL LAP", checkered: "CHECKERED" };
     const label = flag !== null && flag in labels ? labels[/** @type {keyof typeof labels} */ (flag)] : "INTERVAL";
-    return { status: "live", popup: demoPopup(style),
+    return { status: "live", popup: demoPopup(style), map: demoMap(),
     tower: { header: "Lap 8 · 2:57:05", label, flag: flag !== null && FLAGS.has(flag) ? flag : null, rows,
       classes: [{ name: "GT3", color: "#ffb400", leader: "E. Varga", gap: "23.4 ahead" }],
       foot: "Wet · Rain", ir: "iR +34" } };

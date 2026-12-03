@@ -50,6 +50,7 @@ class SessionInfo:
     wet_tires: frozenset[int]  # tire compound indexes that are wets (from the player's car)
     team_race: bool
     sectors: tuple[float, ...] = THIRDS  # where each sector starts, as a fraction of the lap; the first is 0
+    track_id: int = 0  # iRacing's number for the track and layout; 0 when unknown
 
     def is_race(self, session_num: int) -> bool:
         """True when this session number is a race."""
@@ -225,4 +226,5 @@ def session_from_dict(data: Mapping[str, object]) -> SessionInfo:
         wet_tires=_wet_tires(driver_info),
         team_race=team_race,
         sectors=_sectors(data),
+        track_id=_int_field(weekend, "TrackID", 0),
     )

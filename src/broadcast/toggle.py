@@ -13,6 +13,7 @@ from pathlib import Path
 from websockets.asyncio.client import connect
 from websockets.exceptions import ConnectionClosed, InvalidHandshake, InvalidURI
 
+from broadcast.ask import ask_record
 from broadcast.server import HOST, request_stop
 
 REPO = Path(__file__).resolve().parents[2]
@@ -82,8 +83,13 @@ async def _show(headline: str, detail: str, seconds: float) -> None:
     await asyncio.sleep(seconds)
 
 
-async def toggle(port: int, record: Path | None) -> int:
-    """Stop the running overlay, or start one; show the outcome. Returns the exit code."""
+def _recording(record: Path | None) -> str:
+    return "Not recording." if record is None else "Recording."
+
+
+async def toggle(port: int, record: Path | None, ask: Path | None = None) -> int:
+    """Stop the running overlay, or start one; show the outcome. Returns the exit code. `ask`: the folder to record
+    under if the answer to the record question is yes."""
     if not 1024 <= port <= 65535:
         raise ValueError(f"port {port} is outside 1024..65535")
     if await request_stop(port):
@@ -92,12 +98,18 @@ async def toggle(port: int, record: Path | None) -> int:
             return 0
         await _show("STILL RUNNING", f"It was asked to stop but hasn't. See {LOG}", FAILED_SHOW_S)
         return 1
+    if record is None and ask is not None and await asyncio.to_thread(ask_record):
+        record = ask
+    if await overlay_status(port) is not None:  # a second press started it while the question was up
+        await _show("ALREADY ON", "Another press started the overlay.", SHOW_S)
+        return 0
     _start_in_background(port, record)
     status = await _wait_until_up(port)
     if status == "live":
-        await _show("ON", "iRacing connected: the overlay is showing in OBS.", SHOW_S)
+        await _show("ON", f"iRacing connected: the overlay is showing in OBS. {_recording(record)}", SHOW_S)
     elif status == "offline":
-        await _show("ON", "Waiting for iRacing: the overlay shows once you load into a session.", SHOW_S)
+        await _show("ON", "Waiting for iRacing: the overlay shows once you load into a session. "
+                    f"{_recording(record)}", SHOW_S)
     else:
         await _show("FAILED", f"The overlay didn't start. See {LOG}", FAILED_SHOW_S)
         return 1

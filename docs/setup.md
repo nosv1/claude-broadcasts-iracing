@@ -11,7 +11,8 @@
    is running, and hides itself within 3 seconds after it stops.
 3. **Stream Deck key:** run `scripts\install-streamdeck-plugin.cmd` once (it links the plugin from this repo into
    Stream Deck and restarts Stream Deck), then drag **Mo v0 › Overlay on/off** onto a key. A press starts the overlay
-   live from iRacing, or stops it if it's running. The key shows **LIVE** (logo lit, red tag) while the overlay is
+   live from iRacing, or stops it if it's running. Starting asks whether to record; with no answer in 20 s it records
+   (under `recordings/`). The key shows **LIVE** (logo lit, red tag) while the overlay is
    running and **OFF** (dimmed) when it isn't, checked once a second, so it stays right however the overlay was
    started. The log is `logs\overlay.log`. Without the plugin, a plain **System › Open** action on
    `scripts\overlay-toggle.cmd` does the same press, with no light.

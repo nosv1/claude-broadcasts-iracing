@@ -12,10 +12,11 @@ Newest first. Update at sign-off, commit as Claude.
 - **Battle popup has an F1-style sector table** (`sectors.py`): his car vs the rival, last 3 clean laps, each cell in
   the faster car's colour (silver = Chris, dark red = rival), on screen 12 s. Sector times come from each car's track
   position; lap totals match iRacing's lap times to about 0.001 s (typical). Lap 1, pit laps and cautions don't count.
-- **Idea, asked 12-02: a track map.** Cars go on it by lap position; the shape can be drawn from one lap of his speed
-  and turn rate (Speed, YawRate: not in our recorder yet). Suggested spot: right side, under the LIVE card.
-- **Tonight's Miami race was not recorded:** the Stream Deck button starts the overlay without `--record`. Open:
-  should the button always record (about 200 MB an hour)?
+- **Track map under the LIVE card** (`trackmap.py`, his pick). The shape is learned from Chris's first full lap outside
+  the pits (heading + speed), saved in `tracks/<TrackID>.json` (gitignored), redrawn 5 times a second. Four tracks
+  learned from Soma's recordings look right. The 11-29 Sebring recording can't teach one (no heading or speed in it).
+- **The Stream Deck button asks whether to record** as it starts the overlay (his idea: decide on the day). No answer
+  in 20 s means record (Claude's call). Tonight's Miami race was not recorded: the button never passed `--record`.
 - Untested on an oval: none of the recordings has been checked for a full-course caution.
 
 ## 2026-11-29 (desktop, night)

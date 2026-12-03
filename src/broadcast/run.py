@@ -14,6 +14,7 @@ if TYPE_CHECKING:
     from broadcast.server import Hub
     from broadcast.session import SessionInfo
     from broadcast.telemetry import Frame
+    from broadcast.trackmap import MapStore
 
 type Json = dict[str, object]
 
@@ -31,8 +32,8 @@ class SafeEngine:
     """The engine, made safe for a live stream: in live mode any failure logs once and shows nothing rather than
     stopping the reader (CLAUDE.md, rule 5). Replays run strict so bugs surface while building."""
 
-    def __init__(self, *, strict: bool) -> None:
-        self._engine = Engine()
+    def __init__(self, *, strict: bool, maps: MapStore | None = None) -> None:
+        self._engine = Engine(maps)
         self._strict = strict
         self._failing = False
 
@@ -59,6 +60,7 @@ class ReplayOptions:
     session: int | None = None
     from_lap: int = 0
     show: bool = False
+    maps: MapStore | None = None
 
 
 class PopupPrinter:
@@ -93,7 +95,7 @@ async def play(recording: Recording, options: ReplayOptions, hub: Hub | None) ->
     if options.speed < 0 or options.from_lap < 0:
         raise ValueError("speed and from_lap must be non-negative")
     session = recording.race_session() if options.session is None else options.session
-    engine = SafeEngine(strict=True)
+    engine = SafeEngine(strict=True, maps=options.maps)
     printer = PopupPrinter() if options.show else None
     previous: float | None = None
     shown = 0
@@ -128,9 +130,9 @@ def held(state: Json, away_s: float) -> Json:
     return {**state, "tower": {**tower, "header": "Reconnecting…"}, "popup": None}
 
 
-async def run_live(source: LiveSource, hub: Hub) -> None:
+async def run_live(source: LiveSource, hub: Hub, maps: MapStore | None = None) -> None:
     """Poll iRacing ten times a second and publish the overlay state until a stop is requested."""
-    engine = SafeEngine(strict=False)
+    engine = SafeEngine(strict=False, maps=maps)
     last: Json = OFFLINE
     lost_at: float | None = None
     for _ in range(MAX_LIVE_POLLS):

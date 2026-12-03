@@ -15,7 +15,8 @@ from broadcast.live import LiveSource, Recorder
 from broadcast.replay import Recording
 from broadcast.run import ReplayOptions, play, run_live
 from broadcast.server import DEFAULT_PORT, Hub
-from broadcast.toggle import toggle
+from broadcast.toggle import REPO, toggle
+from broadcast.trackmap import MapStore
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -23,6 +24,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger("broadcast")
 
 LOG_BYTES = 1_000_000
+MAPS = REPO / "tracks"
 LOG_BACKUPS = 2
 GOODBYE_S = 0.3
 PORT_IN_USE_WINDOWS = 10048  # WSAEADDRINUSE: Windows reports this, not errno.EADDRINUSE
@@ -44,6 +46,8 @@ def _parser() -> argparse.ArgumentParser:
     for name, text in (("live", "run live from iRacing"), ("toggle", "stop the running overlay, or start it live")):
         command = commands.add_parser(name, parents=[common], help=text)
         command.add_argument("--record", type=Path, help="also record the session under this folder")
+        if name == "toggle":
+            command.add_argument("--ask-record", type=Path, help="ask first whether to record under this folder")
     return parser
 
 
@@ -61,7 +65,8 @@ def _setup_logging(path: Path | None) -> None:
 
 async def _replay(args: argparse.Namespace) -> int:
     recording = Recording(args.folder)
-    options = ReplayOptions(speed=args.speed, session=args.session, from_lap=args.from_lap, show=args.show)
+    options = ReplayOptions(speed=args.speed, session=args.session, from_lap=args.from_lap, show=args.show,
+                            maps=MapStore(MAPS))
     if args.no_server:
         shown = await play(recording, options, None)
         logger.info("played %d frames", shown)
@@ -82,7 +87,7 @@ async def _live(args: argparse.Namespace) -> int:
     try:
         async with hub.serving(args.port):
             cue(STARTED)
-            await run_live(source, hub)
+            await run_live(source, hub, MapStore(MAPS))
             hub.publish(OFFLINE)
             await asyncio.sleep(GOODBYE_S)
     finally:
@@ -98,7 +103,7 @@ async def _run(args: argparse.Namespace) -> int:
     if args.command == "live":
         return await _live(args)
     if args.command == "toggle":
-        return await toggle(args.port, args.record)
+        return await toggle(args.port, args.record, args.ask_record)
     raise ValueError(f"unknown command {args.command!r}")
 
 

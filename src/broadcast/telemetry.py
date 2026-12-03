@@ -4,6 +4,7 @@ Live reads (pyirsdk) and recordings (one JSON object of irsdk variables per line
 irsdk variable names to values; `frame_from_vars` is the one place that mapping is checked.
 """
 
+import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
@@ -36,6 +37,9 @@ FRAME_VARS: tuple[str, ...] = (
     "AirTemp",
     "TrackTempCrew",
     "DisplayUnits",
+    "YawNorth",
+    "VelocityX",
+    "VelocityY",
 )
 
 # irsdk SessionState values.
@@ -113,6 +117,20 @@ class Weather:
 
 
 @dataclass(frozen=True, slots=True)
+class Motion:
+    """The player's car: compass heading (radians clockwise from north) and speed forward and to the left, in m/s."""
+
+    heading: float
+    forward: float
+    left: float
+
+    def velocity(self) -> tuple[float, float]:
+        """Metres per second (east, north)."""
+        sin, cos = math.sin(self.heading), math.cos(self.heading)
+        return self.forward * sin - self.left * cos, self.forward * cos + self.left * sin
+
+
+@dataclass(frozen=True, slots=True)
 class Frame:
     """The session and every car at one moment. `cars[i].idx == i`."""
 
@@ -126,6 +144,7 @@ class Frame:
     tow_s: float
     weather: Weather
     cars: tuple[Car, ...]
+    motion: Motion | None = None  # None in recordings from before 12-02
 
     def car(self, idx: int) -> Car | None:
         """The car with this CarIdx, or None when out of range."""
@@ -203,6 +222,15 @@ def _cars(values: Mapping[str, object]) -> tuple[Car, ...]:
     )
 
 
+def _motion(values: Mapping[str, object]) -> Motion | None:
+    """None when the recording doesn't have it: the map is the only thing that needs it."""
+    names = ("YawNorth", "VelocityX", "VelocityY")
+    if any(values.get(name) is None for name in names):
+        return None
+    heading, forward, left = (_number(values, name) for name in names)
+    return Motion(heading=heading, forward=forward, left=left)
+
+
 def _weather(values: Mapping[str, object]) -> Weather:
     declared = values.get("WeatherDeclaredWet")
     if not isinstance(declared, bool):
@@ -232,6 +260,7 @@ def frame_from_vars(values: Mapping[str, object]) -> Frame:
         tow_s=_number(values, "PlayerCarTowTime"),
         weather=_weather(values),
         cars=_cars(values),
+        motion=_motion(values),
     )
     if frame.session_time < 0:
         raise BadDataError(f"SessionTime is negative: {frame.session_time}")

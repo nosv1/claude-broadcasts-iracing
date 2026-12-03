@@ -14,6 +14,7 @@ from broadcast.sectors import SectorBook
 from broadcast.standings import Field, build_field
 from broadcast.telemetry import STATE_RACING, SURFACE_IN_PIT_STALL, Car
 from broadcast.tower import Highlights, build_tower
+from broadcast.trackmap import MapStore, MapWatch
 from broadcast.weather import WeatherWatch
 
 if TYPE_CHECKING:
@@ -27,13 +28,14 @@ TOWER_EVERY_S = 0.5
 DROPOUT_S = 5.0  # a car missing from the world for less than this is a network blip: keep its last place
 FASTEST_LAP_FACTOR = 1.5  # a car can't gain distance faster than its class's estimated lap pace times this
 JUMP_SLACK_LAPS = 0.02
-OFFLINE: Json = {"v": PROTOCOL, "status": "offline", "tower": None, "popup": None}
+OFFLINE: Json = {"v": PROTOCOL, "status": "offline", "tower": None, "popup": None, "map": None}
 
 
 class Engine:
     """Overlay state for one session; it starts over when the session changes or time runs backwards (a seek)."""
 
-    def __init__(self) -> None:
+    def __init__(self, maps: MapStore | None = None) -> None:
+        self._map = MapWatch(maps)  # kept across sessions: practice learns the map the race shows
         self._session = -1
         self._reset(-1)
 
@@ -76,7 +78,8 @@ class Engine:
                                     swaps=self._swaps.recent(frame.session_time), flag=self._flags.flag)
             self._tower = build_tower(field, self._grid, highlights)
             self._tower_at = frame.session_time
-        return {"v": PROTOCOL, "status": "live", "tower": self._tower, "popup": popup_json}
+        return {"v": PROTOCOL, "status": "live", "tower": self._tower, "popup": popup_json,
+                "map": self._map.update(field)}
 
     def _detect(self, field: Field) -> list[Popup]:
         self._sectors.update(field)
