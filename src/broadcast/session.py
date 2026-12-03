@@ -21,7 +21,7 @@ _FREE_TEXT = re.compile(r"^(?P<key>\s*(?:DriverSetupName|UserName|TeamName|Abbre
 
 @dataclass(frozen=True, slots=True)
 class Driver:
-    """One car's driver. `short` is the tower name ("N. Osbaldeston"); `surname` is for popups."""
+    """One car's driver. `short` is the tower name ("N. Osbaldeston"); `surname` is for popups: the tower name without the initial."""
 
     idx: int
     short: str
@@ -94,19 +94,17 @@ def _int_field(entry: Mapping[str, object], name: str, default: int) -> int:
     return value if isinstance(value, int) and not isinstance(value, bool) else default
 
 
-_SUFFIXES = frozenset({"jr", "jr.", "sr", "sr.", "ii", "iii", "iv"})
-
-
 def _names(user_name: str) -> tuple[str, str]:
-    """("N. Osbaldeston", "Osbaldeston"). Digits iRacing adds to tell twins apart ("Smith55") are dropped."""
+    """("N. Osbaldeston", "Osbaldeston"): the tower name, and the same name without the initial for popups ("Ryan I",
+    not "I"). Digits iRacing adds to tell twins apart ("Smith55") are dropped."""
     parts = [p.rstrip("0123456789") for p in user_name.split()]
     parts = [p for p in parts if p]
     if not parts:
         return "Driver", "Driver"
     if len(parts) == 1:
         return parts[0], parts[0]
-    named = [p for p in parts[1:] if p.lower() not in _SUFFIXES] or parts[1:]
-    return f"{parts[0][0]}. {' '.join(parts[1:])}", named[-1]
+    rest = " ".join(parts[1:])
+    return f"{parts[0][0]}. {rest}", rest
 
 
 def _color(raw: object) -> str:

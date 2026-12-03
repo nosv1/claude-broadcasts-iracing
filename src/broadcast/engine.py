@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 
 from broadcast.detectors import BattleWatch, ClosingWatch, FastestLapWatch, FlagWatch, PitWatch
 from broadcast.marks import MarkWatch, SwapWatch
+from broadcast.myrace import MyRaceWatch
 from broadcast.popups import Popup, PopupQueue
 from broadcast.standings import Field, build_field
 from broadcast.telemetry import STATE_RACING, SURFACE_IN_PIT_STALL, Car
@@ -47,6 +48,7 @@ class Engine:
         self._marks = MarkWatch()
         self._swaps = SwapWatch()
         self._weather = WeatherWatch()
+        self._my_race = MyRaceWatch()
         self._queue = PopupQueue()
         self._grid: dict[int, int] = {}
         self._state = -1
@@ -84,6 +86,7 @@ class Engine:
         found += self._marks.update(field)
         found += self._swaps.update(field)
         found += self._weather.update(field)
+        found += self._my_race.update(field, self._grid)
         return found
 
     def _steady(self, frame: Frame, info: SessionInfo) -> Frame:

@@ -7,7 +7,7 @@ iRacing's official order (best laps in practice and qualifying, the finish order
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from broadcast.telemetry import STATE_RACING, Car, Frame
+from broadcast.telemetry import FLAG_CAUTION, FLAG_CAUTION_WAVING, STATE_RACING, Car, Frame
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -43,6 +43,11 @@ class Field:
     me: Standing | None
     race: bool
     racing: bool
+
+    @property
+    def caution(self) -> bool:
+        """True under a full-course caution, when cars are only close because of the pace car."""
+        return bool(self.frame.flags & (FLAG_CAUTION | FLAG_CAUTION_WAVING))
 
     def my_class(self) -> tuple[Standing, ...]:
         """The player's class, or the first class when the player isn't driving."""

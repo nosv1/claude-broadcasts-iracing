@@ -49,7 +49,8 @@ def _near_me(field: Field, row: Standing, span: int) -> bool:
 
 
 class BattleWatch:
-    """Any two cars within a second for two laps, anywhere in the field."""
+    """Two cars within a second for two laps. The popup is only for the player's own fights (Chris, 12-02: this is a
+    stream of his race); the tower still marks every fight. Nothing counts under caution: the pace car bunches the field."""
 
     ENTER_S = 1.0
     EXIT_S = 1.3
@@ -66,8 +67,8 @@ class BattleWatch:
         return frozenset(idx for pair in self._active for idx in pair)
 
     def update(self, field: Field) -> list[Popup]:
-        """Track every adjacent pair in every class; call a battle once it has lasted two laps."""
-        if not field.racing:
+        """Track every adjacent pair in every class; call the player's battle once it has lasted two laps."""
+        if not field.racing or field.caution:
             self._active.clear()
             return []
         active: dict[frozenset[int], float] = {}
@@ -101,19 +102,17 @@ class BattleWatch:
         now = field.frame.session_time
         pair = frozenset((ahead.car.idx, behind.car.idx))
         laps = behind.car.progress - started
-        if laps < self.LAPS_TO_CALL or now - self._called.get(pair, -1e9) < self.COOLDOWN_S:
+        mine = field.me is not None and field.me.car.idx in pair
+        if not mine or laps < self.LAPS_TO_CALL or now - self._called.get(pair, -1e9) < self.COOLDOWN_S:
             return None
         _remember(self._called, pair, now)
         seconds = _same_lap_seconds(behind) or 0.0
-        mine = field.me is not None and field.me.car.idx in pair
-        where = "you" if mine else ("up the road" if field.me and ahead.pos < field.me.pos else "behind you")
         return Popup(
             key=f"battle:{min(pair)}:{max(pair)}", kind="battle",
-            priority=65 if mine else (45 if _near_me(field, ahead, 3) else 35),
+            priority=65,
             tag=f"BATTLE FOR P{ahead.pos}", title=f"{ahead.driver.surname} vs {behind.driver.surname}",
             detail=f"{seconds:.1f} s apart · {int(laps)} laps running",
-            line=f"Fight for P{ahead.pos}, {where}: {ahead.driver.surname} and {behind.driver.surname}, "
-            f"{seconds:.1f} apart.",
+            line=f"Fight for P{ahead.pos}: {ahead.driver.surname} and {behind.driver.surname}, {seconds:.1f} apart.",
             created=now, max_wait=20.0,
         )
 
@@ -138,7 +137,7 @@ class ClosingWatch:
     def update(self, field: Field) -> list[Popup]:
         """Sample the gap once per player lap; call when it shrinks 0.2 s/lap two laps running."""
         me = field.me
-        if not field.racing or me is None:
+        if not field.racing or field.caution or me is None:
             self._samples = []
             return []
         if me.car.lap_completed == self._last_lap:

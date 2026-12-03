@@ -4,7 +4,7 @@ import pytest
 
 from broadcast.detectors import BattleWatch, ClosingWatch, FastestLapWatch, FlagWatch, PitWatch
 from broadcast.popups import MAX_QUEUED, MIN_GAP_S, SHOW_S, Popup, PopupQueue
-from broadcast.telemetry import FLAG_CHECKERED, FLAG_WHITE, FLAG_YELLOW, STATE_RACING
+from broadcast.telemetry import FLAG_CAUTION, FLAG_CHECKERED, FLAG_WHITE, FLAG_YELLOW, STATE_RACING
 from tests.factory import car, field_of, make_info
 
 
@@ -68,6 +68,21 @@ def test_battle_needs_two_laps_and_has_hysteresis() -> None:
     assert watch.fights == frozenset({0, 1})
     watch.update(field_of({0: car(6.1), 1: car(6.1 - 1.4 / 90)}, info, SessionTime=41.0))
     assert watch.fights == frozenset()
+
+
+def test_battles_only_for_the_player_and_never_under_caution() -> None:
+    info = make_info(3)
+    others, caution = BattleWatch(), BattleWatch()
+    found = []
+    for step in range(31):
+        lead = 2.0 + step * 0.1
+        far = {0: car(lead - 0.3), 1: car(lead), 2: car(lead - 0.5 / 90)}
+        found += others.update(field_of(far, info, SessionTime=float(step)))
+        near = {0: car(lead), 1: car(lead - 0.5 / 90), 2: car(lead - 0.3)}
+        found += caution.update(field_of(near, info, SessionTime=float(step), SessionFlags=FLAG_CAUTION))
+    assert found == []
+    assert others.fights == frozenset({1, 2})  # still marked on the tower
+    assert caution.fights == frozenset()
 
 
 def test_catching_needs_two_laps_of_closing() -> None:

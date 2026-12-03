@@ -90,7 +90,7 @@ def test_driver_names_and_class() -> None:
     tom, bob, raj, joao = (info.drivers[i] for i in (1, 2, 3, 5))
     assert (tom.short, tom.surname) == ("T. Smith", "Smith")  # iRacing's twin digits dropped
     assert bob.short == "B. The Builder #"
-    assert raj.surname == "Rajani"  # suffix skipped
+    assert (raj.short, raj.surname) == ("R. Rajani II", "Rajani II")  # popups use the tower name ("I" alone, 12-02)
     assert joao.surname == "Castão"
     assert tom.class_color == "#ffda59"
     assert tom.class_name == "FIA F4"

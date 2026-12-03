@@ -2,6 +2,17 @@
 
 Newest first. Update at sign-off, commit as Claude.
 
+## 2026-12-02 (desktop, night)
+
+- **Popup names match the tower** ("Ryan I", not "I"): everything after the first initial.
+- **Battle popups only for Chris's own fights** (his call: it's a stream of his race). The tower still marks every
+  fight. Battles, catching and pressure are off under caution: the pace car bunches the field (seen at Miami).
+- **New popups about Chris's race** (`myrace.py`): after lap 1, the race so far (every 6 min, only if his place
+  changed), and the projected finish (last 15 min, from each car's recent lap times; ignores pit stops to come).
+- **Tonight's Miami race was not recorded:** the Stream Deck button starts the overlay without `--record`. Open:
+  should the button always record (about 200 MB an hour)?
+- Untested on an oval: none of the recordings has been checked for a full-course caution.
+
 ## 2026-11-29 (desktop, night)
 
 - **No transparency anywhere** (every panel, line, tint solid); rounded corners on tower, popup and LIVE card, with
