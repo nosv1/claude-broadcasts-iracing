@@ -12,6 +12,9 @@ Newest first. Update at sign-off, commit as Claude.
 - iRacing posts a lap time 1 to 2 s after the line, and -1 for a lap it doesn't time (nothing shows then).
 - Checked on tonight's recording (`recordings/20261203-194552`, race): 372 of 389 laps shown; 16 of the others were -1
   and one finished as the recording ended. Up to 10 show at once in the whole field.
+- The footer dropped "Declared Wet" (too long for the tower); its popup stays.
+- **No forecast for apps:** no forecast field in the telemetry or session info we record, and a forum answer says iRacing
+  doesn't publish it to apps (undated; a web data API may have a rough one, not checked). It only shows in the sim.
 - **Next:** he looks at it live; is 8 s right, and should the grey ones show at all?
 
 ## 2026-12-02 (desktop, night)

@@ -89,7 +89,7 @@ Claude artifact). Six looks: Mo v0, Mo v0 Radio, Pit Wall, Soma Radio, Livery, N
 - **Tows:** Chris's from iRacing's tow timer (shown as TOW 0:45); other cars' from a jump off track or from the track
   straight into their pit stall. A towed car keeps its pre-tow place in the order until it leaves the pits.
 - **Wet tyres:** a blue W beside the name; pit popups say "on wets" / "on slicks" when that changes.
-- **Weather:** the footer replaces the track name ("Dry · Track 22°C", or "Wet · Rain · Declared Wet"; plain words Dry, Damp, Wet, Very Wet, Soaked);
+- **Weather:** the footer replaces the track name ("Dry · Track 22°C", or "Wet · Rain"; plain words Dry, Damp, Wet, Very Wet, Soaked);
   popups for rain starting/stopping, a wet race declared, and the track two steps wetter or drier for 30 s.
 - **Endurance:** the last tower holds for 2 min with "Reconnecting…" while the sim restarts (PC <-> VR); the grid
   comes from qualifying results, so joining late still shows positions gained; clocks show hours; team races show

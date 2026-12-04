@@ -27,18 +27,15 @@ def temperature(celsius: float, *, metric: bool) -> str:
 
 
 def weather_text(weather: Weather) -> str:
-    """The footer: "Dry · Track 22°C", or the wetness and rain when it isn't dry (title case, like the header)."""
+    """The footer: "Dry · Track 22°C", or the wetness and rain when it isn't dry (title case, like the header). A wet
+    declaration has its own popup; in the footer it made the line too long for the tower (12-03)."""
     if not 0 <= weather.wetness <= 7:
         raise ValueError(f"track wetness {weather.wetness} is outside 0..7")
     raining = weather.precipitation >= RAIN_ON
     if weather.wetness <= 2 and not raining:
         return f"{WETNESS[weather.wetness] or 'Dry'} · Track {temperature(weather.track_c, metric=weather.metric)}"
-    parts = [WETNESS[weather.wetness] or "Wet"]
-    if raining:
-        parts.append("Rain")
-    if weather.declared_wet:
-        parts.append("Declared Wet")
-    return " · ".join(parts)
+    wetness = WETNESS[weather.wetness] or "Wet"
+    return f"{wetness} · Rain" if raining else wetness
 
 
 class WeatherWatch:
