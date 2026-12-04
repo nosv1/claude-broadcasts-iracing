@@ -19,6 +19,7 @@ Newest first. Update at sign-off, commit as Claude.
   at a 5-point change, off under 3). Tonight: down 18.6-21.6 min, up 22.2-26.8 min, nothing during the steady rain.
 - **Wet-tyre W in its own column** at the right of the name (his call): the interval column has a least width and
   LEADER is smaller so the Ws line up; the position column and column gaps gave up the space, so names keep theirs.
+- **Signed off 12-03:** he watched the replay (lap times, footer); W column and rain arrow seen only in renders.
 - **Next:** he looks at it live; is 8 s right, and should the grey ones show at all?
 
 ## 2026-12-02 (desktop, night)
