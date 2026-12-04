@@ -15,6 +15,10 @@ Newest first. Update at sign-off, commit as Claude.
 - The footer dropped "Declared Wet" (too long for the tower); its popup stays.
 - **No forecast for apps:** no forecast field in the telemetry or session info we record, and a forum answer says iRacing
   doesn't publish it to apps (undated; a web data API may have a rough one, not checked). It only shows in the sim.
+- **Rain % and arrow in the footer** (his OK): "Very Wet · Rain 52% ↓". The arrow compares now with 3 minutes ago (on
+  at a 5-point change, off under 3). Tonight: down 18.6-21.6 min, up 22.2-26.8 min, nothing during the steady rain.
+- **Wet-tyre W in its own column** at the right of the name (his call): the interval column has a least width and
+  LEADER is smaller so the Ws line up; the position column and column gaps gave up the space, so names keep theirs.
 - **Next:** he looks at it live; is 8 s right, and should the grey ones show at all?
 
 ## 2026-12-02 (desktop, night)

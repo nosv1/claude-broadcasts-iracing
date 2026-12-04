@@ -73,7 +73,7 @@ body[data-state="waiting"] .bug .live::before { background: var(--dim); }
 .row.ir { box-shadow: inset 0 -.12rem 0 #c9c8c0; }
 .row.ir::after { content: "iR +/\2212"; position: absolute; left: calc(100% + .5rem); bottom: -.5rem; padding: .08rem .3rem;
   font-size: .55rem; font-weight: 800; letter-spacing: .12em; color: var(--ink); background: #c9c8c0; border-radius: .2rem; }
-.skip { display: flex; justify-content: flex-end; align-items: center; height: 1.15rem; padding: 0 2.65rem 0 .55rem;
+.skip { display: flex; justify-content: flex-end; align-items: center; height: 1.15rem; padding: 0 2.5rem 0 .55rem;
   font-size: .68rem; font-weight: 600; letter-spacing: .06em; color: var(--dim); border-top: 1px solid var(--line);
   background: #141410; }
 .cls { display: grid; grid-template-columns: .3rem 3.4rem 1fr auto; align-items: center; gap: .5rem; height: 1.6rem;
@@ -248,3 +248,11 @@ body[data-state="waiting"] .bug .live::before { background: var(--dim); }
 .row .lap-yellow { background: #f2c14e; }
 .row .lap-plain { background: #3a3a32; color: var(--txt); }
 .row.ir:has(.lap)::after, .row.ir:has(+ .row .lap)::after { display: none; }
+
+/* The wet-tyre W in its own column at the right of the name (Chris, 12-03). The interval column's least width, and a
+   smaller LEADER, keep the Ws in line; the position column gives up the space, so names keep their room. */
+.row { grid-template-columns: 1.55rem 1fr minmax(2.75rem, auto) 1.6rem; column-gap: .35rem; }
+.row .n { display: flex; align-items: baseline; }
+.row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.row .n .wet { position: relative; top: -.1rem; margin-left: .3rem; flex: none; }
+.row .g.lead { font-size: .7rem; font-weight: 700; }

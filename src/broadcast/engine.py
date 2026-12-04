@@ -17,7 +17,7 @@ from broadcast.telemetry import STATE_RACING, SURFACE_IN_PIT_STALL, Car
 from broadcast.tower import Highlights, build_tower
 from broadcast.trackmap import MapStore, MapWatch, flash_marks
 from broadcast.trouble import TroubleWatch
-from broadcast.weather import WeatherWatch
+from broadcast.weather import RainTrend, WeatherWatch
 
 if TYPE_CHECKING:
     from broadcast.session import SessionInfo
@@ -55,6 +55,7 @@ class Engine:
         self._marks = MarkWatch()
         self._swaps = SwapWatch()
         self._weather = WeatherWatch()
+        self._rain = RainTrend()
         self._my_race = MyRaceWatch()
         self._trouble = TroubleWatch()
         self._queue = PopupQueue()
@@ -77,10 +78,12 @@ class Engine:
         for popup in self._detect(field):
             self._queue.push(popup)
         popup_json = self._queue.update(frame.session_time)
+        trend = self._rain.update(frame.session_time, frame.weather.precipitation)
         if frame.session_time - self._tower_at >= TOWER_EVERY_S and field.my_class():
             highlights = Highlights(fights=self._battles.fights, marks=self._marks.marks,
                                     swaps=self._swaps.recent(frame.session_time),
-                                    laps=self._laps.recent(frame.session_time), flag=self._flags.flag)
+                                    laps=self._laps.recent(frame.session_time), rain_trend=trend,
+                                    flag=self._flags.flag)
             self._tower = build_tower(field, self._grid, highlights)
             self._tower_at = frame.session_time
         return {"v": PROTOCOL, "status": "live", "tower": self._tower, "popup": popup_json,

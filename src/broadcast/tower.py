@@ -40,12 +40,14 @@ _SESSION_NAMES = {"Lone Qualify": "Qualifying", "Open Qualify": "Qualifying", "O
 @dataclass(frozen=True, slots=True)
 class Highlights:
     """What the detectors mark on the tower: cars in a battle, driver marks (BLACK, SLOW, REPAIR, TOW, DQ, BLUE), cars
-    that just changed driver, lap times just set, and the track flag (green, yellow, caution, white, checkered, or None)."""
+    that just changed driver, lap times just set, the rain trend (1 heavier, -1 lighter), and the track flag (green, yellow, caution,
+    white, checkered, or None)."""
 
     fights: frozenset[int] = frozenset()
     marks: Mapping[int, str] = dataclasses.field(default_factory=dict)
     swaps: frozenset[int] = frozenset()
     laps: Mapping[int, LapTime] = dataclasses.field(default_factory=dict)
+    rain_trend: int = 0
     flag: str | None = None
 
 
@@ -232,6 +234,6 @@ def build_tower(field: Field, grid: Mapping[int, int], highlights: Highlights) -
         "flag": highlights.flag if highlights.flag in FLAG_LABELS else None,
         "rows": rows,
         "classes": _other_classes(field),
-        "foot": weather_text(field.frame.weather),
+        "foot": weather_text(field.frame.weather, highlights.rain_trend),
         "ir": None if ir_change is None else f"iR {ir_change:+d}",
     }

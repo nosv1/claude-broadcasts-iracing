@@ -3,6 +3,7 @@ declared, the track getting wetter or drying by two steps or more (held 30 s, so
 and the track temperature moving 3°C (about 5°F) from the last one shown.
 """
 
+from collections import deque
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
@@ -19,6 +20,14 @@ RAIN_OFF = 0.01
 LEVEL_STEP = 2
 LEVEL_HOLD_S = 30.0
 TEMP_STEP_C = 3.0
+# The footer's rain arrow: how hard it rains now against three minutes ago. Tonight's steady rain (12-03) drifted about
+# one point in four minutes; its one real dip was about 20 points.
+TREND_EVERY_S = 10.0
+TREND_SAMPLES = 19  # 180 s
+TREND_MIN_SAMPLES = 7  # no arrow from less than a minute of history
+TREND_ON = 0.05
+TREND_OFF = 0.03
+ARROWS = {-1: " ↓", 0: "", 1: " ↑"}
 
 
 def temperature(celsius: float, *, metric: bool) -> str:
@@ -26,16 +35,46 @@ def temperature(celsius: float, *, metric: bool) -> str:
     return f"{celsius:.0f}°C" if metric else f"{celsius * 9 / 5 + 32:.0f}°F"
 
 
-def weather_text(weather: Weather) -> str:
+def weather_text(weather: Weather, rain_trend: int = 0) -> str:
     """The footer: "Dry · Track 22°C", or the wetness and rain when it isn't dry (title case, like the header). A wet
-    declaration has its own popup; in the footer it made the line too long for the tower (12-03)."""
+    declaration has its own popup; in the footer it made the line too long for the tower (12-03). `rain_trend`: 1 when
+    the rain is getting heavier, -1 lighter."""
     if not 0 <= weather.wetness <= 7:
         raise ValueError(f"track wetness {weather.wetness} is outside 0..7")
+    if rain_trend not in ARROWS:
+        raise ValueError(f"rain trend {rain_trend} is not -1, 0 or 1")
     raining = weather.precipitation >= RAIN_ON
     if weather.wetness <= 2 and not raining:
         return f"{WETNESS[weather.wetness] or 'Dry'} · Track {temperature(weather.track_c, metric=weather.metric)}"
     wetness = WETNESS[weather.wetness] or "Wet"
-    return f"{wetness} · Rain" if raining else wetness
+    if not raining:
+        return wetness
+    return f"{wetness} · Rain {min(weather.precipitation, 1.0):.0%}{ARROWS[rain_trend]}"
+
+
+class RainTrend:
+    """Whether the rain is getting heavier (1), lighter (-1) or neither (0) over the last three minutes."""
+
+    def __init__(self) -> None:
+        self._samples: deque[float] = deque(maxlen=TREND_SAMPLES)
+        self._sampled_at = -1e9
+        self._trend = 0
+
+    def update(self, now: float, precipitation: float) -> int:
+        """The trend now. It starts at a five-point change and ends under three, so the arrow doesn't flicker."""
+        if now < self._sampled_at:
+            raise ValueError(f"time ran backwards: {now} after {self._sampled_at}")
+        if now - self._sampled_at < TREND_EVERY_S:
+            return self._trend
+        self._sampled_at = now
+        self._samples.append(precipitation)
+        if len(self._samples) < TREND_MIN_SAMPLES:
+            return self._trend
+        change = precipitation - self._samples[0]
+        way = 1 if change > 0 else -1
+        needed = TREND_OFF if way == self._trend else TREND_ON
+        self._trend = way if abs(change) >= needed else 0
+        return self._trend
 
 
 class WeatherWatch:

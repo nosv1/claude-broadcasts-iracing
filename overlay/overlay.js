@@ -282,16 +282,24 @@
     return ["", "d"];
   }
 
+  /** The interval column's classes: a mark's chip, PIT, LEADER or a plain interval.
+   * @param {CarRow} row @returns {string} */
+  function gapClass(row) {
+    if (row.mark !== null) { return "g mk mk-" + row.mark; }
+    if (row.pit) { return "g pit"; }
+    return row.gap === "Leader" ? "g lead" : "g";
+  }
+
   /** @param {CarRow} row @returns {HTMLElement} */
   function carRow(row) {
     const flags = [row.me ? "me" : "", row.fight ? "fight" : "", row.ir ? "ir" : "", row.swap ? "swap" : ""]
       .filter(Boolean).join(" ");
     const e = el("div", "row" + (flags ? " " + flags : ""));
     const [delta, deltaCls] = deltaParts(row.delta);
-    const name = el("span", "n", row.name);
+    const name = el("span", "n");
+    name.append(el("span", "nm", row.name));
     if (row.wet) { name.append(el("b", "wet", "W")); }
-    const gapCls = row.mark !== null ? "g mk mk-" + row.mark : row.pit ? "g pit" : "g";
-    e.append(el("span", "p", row.pos), name, el("span", gapCls, row.gap), el("span", deltaCls, delta));
+    e.append(el("span", "p", row.pos), name, el("span", gapClass(row), row.gap), el("span", deltaCls, delta));
     if (row.lap !== null) { e.append(el("b", "lap lap-" + row.lap.kind, row.lap.text)); }
     return e;
   }
@@ -535,16 +543,16 @@
   function demoState(style) {
     /** @type {(CarRow | SkipRow)[]} */
     const rows = [
-      demoRow({ pos: "1", name: "M. Okafor", gap: "Leader" }),
-      demoRow({ pos: "2", name: "J. Lindqvist", gap: "+1.3", swap: true, lap: { text: "1:33.614", kind: "purple" } }),
-      demoRow({ pos: "3", name: "A. Ferreira", gap: "+0.5", delta: 1 }),
+      demoRow({ pos: "1", name: "M. Okafor", gap: "Leader", wet: true }),
+      demoRow({ pos: "2", name: "J. Lindqvist", gap: "+1.3", swap: true, wet: true, lap: { text: "1:33.614", kind: "purple" } }),
+      demoRow({ pos: "3", name: "A. Chorostecki", gap: "+10.5", delta: 1, wet: true }),
       { kind: "gap", text: "+14.2" },
       demoRow({ pos: "9", name: "T. Nakamura", gap: "+2.2", delta: -1, ir: true, lap: { text: "1:34.870", kind: "yellow" } }),
       { kind: "gap", text: "+8.6" },
       demoRow({ pos: "13", name: "R. Haddad", gap: "+0.3", fight: true, wet: true }),
       demoRow({ pos: "14", name: "D. Kowalski", gap: "+0.3", fight: true }),
-      demoRow({ pos: "15", name: "S. Brennan", gap: "BLUE", delta: 2, mark: "blue" }),
-      demoRow({ pos: "16", name: "C. Seagraves", gap: "+1.1", delta: 3, me: true, lap: { text: "1:34.102", kind: "green" } }),
+      demoRow({ pos: "15", name: "S. Brennan", gap: "BLUE", delta: 2, mark: "blue", wet: true }),
+      demoRow({ pos: "16", name: "C. Seagraves", gap: "+1.1", delta: 3, me: true, wet: true, lap: { text: "1:34.102", kind: "green" } }),
       demoRow({ pos: "17", name: "L. Moreau", gap: "PIT", delta: -2, pit: true, lap: { text: "1:58.340", kind: "plain" } }),
       demoRow({ pos: "18", name: "K. Adeyemi", gap: "SLOW", mark: "slow" }),
       demoRow({ pos: "19", name: "P. Ivers", gap: "REPAIR", delta: -1, mark: "repair" }),
@@ -555,7 +563,7 @@
     return { status: "live", popup: demoPopup(style), map: demoMap(),
     tower: { header: "Lap 8 · 2:57:05", label, flag: flag !== null && FLAGS.has(flag) ? flag : null, rows,
       classes: [{ name: "GT3", color: "#ffb400", leader: "E. Varga", gap: "23.4 ahead" }],
-      foot: "Wet · Rain", ir: "iR +34" } };
+      foot: "Very Wet · Rain 52% ↓", ir: "iR +34" } };
   }
 
   const params = new URLSearchParams(window.location.search);

@@ -2,6 +2,8 @@
 
 from dataclasses import replace
 
+import pytest
+
 from broadcast.detectors import PitWatch
 from broadcast.engine import OFFLINE, Engine
 from broadcast.marks import MarkWatch, SwapWatch
@@ -9,7 +11,7 @@ from broadcast.run import HOLD_S, held
 from broadcast.session import SessionInfo, parse_session_yaml, session_from_dict
 from broadcast.telemetry import CAR_BLACK, CAR_FURLED, CAR_REPAIR, FLAG_BLUE, frame_from_vars
 from broadcast.tower import Highlights, build_tower
-from broadcast.weather import WeatherWatch, temperature, weather_text
+from broadcast.weather import RainTrend, WeatherWatch, temperature, weather_text
 from tests.factory import car, field_of, make_info, make_vars
 
 
@@ -76,11 +78,36 @@ def test_player_tow_shows_the_countdown() -> None:
     assert rows[0]["gap"] == "TOW 0:45"
 
 
+def test_rain_trend_needs_a_clear_change() -> None:
+    trend = RainTrend()
+    steady = [trend.update(10.0 * i, 0.52 - 0.0005 * i) for i in range(30)]
+    assert set(steady) == {0}
+    falling = [trend.update(300.0 + 10.0 * i, 0.50 - 0.01 * i) for i in range(19)]
+    assert falling[-1] == -1
+    assert [trend.update(490.0 + 10.0 * i, 0.32) for i in range(25)][-1] == 0
+    assert trend.update(740.0, 0.45) == 1
+    with pytest.raises(ValueError, match="backwards"):
+        trend.update(700.0, 0.4)
+
+
+def test_rain_trend_waits_for_a_minute_of_history() -> None:
+    trend = RainTrend()
+    assert [trend.update(10.0 * i, 0.1 * i) for i in range(6)] == [0] * 6
+    assert trend.update(60.0, 0.6) == 1
+
+
+def test_weather_text_shows_the_arrow() -> None:
+    wet = frame_from_vars(make_vars({}, TrackWetness=6, Precipitation=0.524)).weather
+    assert weather_text(wet, -1) == "Very Wet · Rain 52% ↓"
+    with pytest.raises(ValueError, match="trend"):
+        weather_text(wet, 2)
+
+
 def test_weather_text_and_units() -> None:
     dry = frame_from_vars(make_vars({})).weather
     assert weather_text(dry) == "Dry · Track 25°C"
     wet = frame_from_vars(make_vars({}, TrackWetness=4, Precipitation=0.3, WeatherDeclaredWet=True)).weather
-    assert weather_text(wet) == "Wet · Rain"
+    assert weather_text(wet) == "Wet · Rain 30%"
     assert temperature(25.0, metric=False) == "77°F"
 
 
