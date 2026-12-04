@@ -2,6 +2,18 @@
 
 Newest first. Update at sign-off, commit as Claude.
 
+## 2026-12-03 (desktop, night)
+
+- **Lap times beside the tower** (`laps.py`, his idea): when a car finishes a lap, its time shows for 8 s to the right
+  of its row. Purple = fastest of anyone in the class this session; green = the driver's best of the stint; yellow =
+  slower than that; grey = nothing fair to compare with (lap 1, pit and caution laps, the first full lap of a stint).
+  A stint ends when the car stops in its stall, so a drive-through doesn't end it. Claude's calls: the 8 s, the grey,
+  purple per class, and showing it in practice and qualifying too.
+- iRacing posts a lap time 1 to 2 s after the line, and -1 for a lap it doesn't time (nothing shows then).
+- Checked on tonight's recording (`recordings/20261203-194552`, race): 372 of 389 laps shown; 16 of the others were -1
+  and one finished as the recording ended. Up to 10 show at once in the whole field.
+- **Next:** he looks at it live; is 8 s right, and should the grey ones show at all?
+
 ## 2026-12-02 (desktop, night)
 
 - **Popup names match the tower** ("Ryan I", not "I"): everything after the first initial.

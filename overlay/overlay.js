@@ -4,8 +4,9 @@
 "use strict";
 
 /**
+ * @typedef {{text: string, kind: string}} LapTime
  * @typedef {{kind: "car", pos: string, name: string, gap: string, delta: number, me: boolean, fight: boolean,
- *   pit: boolean, ir: boolean, mark: string | null, wet: boolean, swap: boolean}} CarRow
+ *   pit: boolean, ir: boolean, mark: string | null, wet: boolean, swap: boolean, lap: LapTime | null}} CarRow
  * @typedef {{kind: "gap", text: string}} SkipRow
  * @typedef {{name: string, color: string, leader: string, gap: string}} ClassRow
  * @typedef {{header: string, label: string, rows: (CarRow | SkipRow)[], classes: ClassRow[], foot: string,
@@ -39,6 +40,7 @@
   const DOTS = new Map([["pit", 18], ["car", 24], ["lead", 30], ["me", 40]]); // radius by kind
   const COLOR = /^#[0-9a-f]{6}$/;
   const MARKS = new Set(["black", "slow", "repair", "tow", "dq", "blue"]);
+  const LAPS = new Set(["purple", "green", "yellow", "plain"]);
   const WHO = new Set(["me", "rival", "even"]);
   const FLASHES = new Set(["dq", "tow", "black", "slow", "repair", "yellow"]);
   const FLASH_MS = 1000; // one blink; matches the CSS
@@ -90,7 +92,7 @@
     }
     return { kind: "car", pos, name, gap, delta: raw.delta, me: raw.me === true, fight: raw.fight === true,
       pit: raw.pit === true, ir: raw.ir === true, mark: readMark(raw), wet: raw.wet === true,
-      swap: raw.swap === true };
+      swap: raw.swap === true, lap: readLapTime(raw.lap) };
   }
 
   /** The track flag on the tower, or null; an unknown one is ignored.
@@ -105,6 +107,15 @@
   function readMark(raw) {
     const mark = text(raw, "mark");
     return mark !== null && MARKS.has(mark) ? mark : null;
+  }
+
+  /** A lap time just set, or null; a malformed one is ignored and the row still shows.
+   * @param {unknown} raw @returns {LapTime | null} */
+  function readLapTime(raw) {
+    if (!isObject(raw)) { return null; }
+    const t = text(raw, "text");
+    const kind = text(raw, "kind");
+    return t === null || kind === null || !LAPS.has(kind) ? null : { text: t, kind };
   }
 
   /** @param {unknown} raw @returns {ClassRow | null} */
@@ -281,6 +292,7 @@
     if (row.wet) { name.append(el("b", "wet", "W")); }
     const gapCls = row.mark !== null ? "g mk mk-" + row.mark : row.pit ? "g pit" : "g";
     e.append(el("span", "p", row.pos), name, el("span", gapCls, row.gap), el("span", deltaCls, delta));
+    if (row.lap !== null) { e.append(el("b", "lap lap-" + row.lap.kind, row.lap.text)); }
     return e;
   }
 
@@ -480,7 +492,7 @@
   /** @param {Partial<CarRow> & {pos: string, name: string, gap: string}} fields @returns {CarRow} */
   function demoRow(fields) {
     return { kind: "car", delta: 0, me: false, fight: false, pit: false, ir: false, mark: null, wet: false, swap: false,
-      ...fields };
+      lap: null, ...fields };
   }
 
   /** @returns {Popup} */
@@ -524,16 +536,16 @@
     /** @type {(CarRow | SkipRow)[]} */
     const rows = [
       demoRow({ pos: "1", name: "M. Okafor", gap: "Leader" }),
-      demoRow({ pos: "2", name: "J. Lindqvist", gap: "+1.3", swap: true }),
+      demoRow({ pos: "2", name: "J. Lindqvist", gap: "+1.3", swap: true, lap: { text: "1:33.614", kind: "purple" } }),
       demoRow({ pos: "3", name: "A. Ferreira", gap: "+0.5", delta: 1 }),
       { kind: "gap", text: "+14.2" },
-      demoRow({ pos: "9", name: "T. Nakamura", gap: "+2.2", delta: -1, ir: true }),
+      demoRow({ pos: "9", name: "T. Nakamura", gap: "+2.2", delta: -1, ir: true, lap: { text: "1:34.870", kind: "yellow" } }),
       { kind: "gap", text: "+8.6" },
       demoRow({ pos: "13", name: "R. Haddad", gap: "+0.3", fight: true, wet: true }),
       demoRow({ pos: "14", name: "D. Kowalski", gap: "+0.3", fight: true }),
       demoRow({ pos: "15", name: "S. Brennan", gap: "BLUE", delta: 2, mark: "blue" }),
-      demoRow({ pos: "16", name: "C. Seagraves", gap: "+1.1", delta: 3, me: true }),
-      demoRow({ pos: "17", name: "L. Moreau", gap: "PIT", delta: -2, pit: true }),
+      demoRow({ pos: "16", name: "C. Seagraves", gap: "+1.1", delta: 3, me: true, lap: { text: "1:34.102", kind: "green" } }),
+      demoRow({ pos: "17", name: "L. Moreau", gap: "PIT", delta: -2, pit: true, lap: { text: "1:58.340", kind: "plain" } }),
       demoRow({ pos: "18", name: "K. Adeyemi", gap: "SLOW", mark: "slow" }),
       demoRow({ pos: "19", name: "P. Ivers", gap: "REPAIR", delta: -1, mark: "repair" }),
     ];

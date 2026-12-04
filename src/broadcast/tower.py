@@ -18,6 +18,7 @@ from broadcast.weather import weather_text
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
+    from broadcast.laps import LapTime
     from broadcast.session import Driver
 
 type Json = dict[str, object]
@@ -39,21 +40,20 @@ _SESSION_NAMES = {"Lone Qualify": "Qualifying", "Open Qualify": "Qualifying", "O
 @dataclass(frozen=True, slots=True)
 class Highlights:
     """What the detectors mark on the tower: cars in a battle, driver marks (BLACK, SLOW, REPAIR, TOW, DQ, BLUE), cars
-    that just changed driver, and the track flag (green, yellow, caution, white, checkered, or None)."""
+    that just changed driver, lap times just set, and the track flag (green, yellow, caution, white, checkered, or None)."""
 
     fights: frozenset[int] = frozenset()
     marks: Mapping[int, str] = dataclasses.field(default_factory=dict)
     swaps: frozenset[int] = frozenset()
+    laps: Mapping[int, LapTime] = dataclasses.field(default_factory=dict)
     flag: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class _View:
     grid: Mapping[int, int]
-    fights: frozenset[int]
     ir_pos: int
-    marks: Mapping[int, str]
-    swaps: frozenset[int]
+    highlights: Highlights
 
 
 def select_rows(count: int, me: int | None, ir_pos: int) -> list[int]:
@@ -143,7 +143,7 @@ def _race_gap(field: Field, row: Standing, view: _View) -> str:
     """OUT, a mark (BLACK, SLOW, REPAIR, TOW with the player's countdown, DQ), PIT, Leader, or the interval."""
     if not row.car.in_world:
         return "OUT"
-    mark = view.marks.get(row.car.idx)
+    mark = view.highlights.marks.get(row.car.idx)
     if mark is not None:
         mine = field.me is not None and row.car.idx == field.me.car.idx
         return f"TOW {_clock(field.frame.tow_s)}" if mark == "TOW" and mine and field.frame.tow_s > 0 else mark
@@ -157,19 +157,24 @@ def _car_row(field: Field, row: Standing, leader: Standing, view: _View) -> Json
         raise ValueError(f"bad tower row: P{row.pos} under leader P{leader.pos}")
     start = view.grid.get(row.car.idx)
     delta = start - row.pos if start is not None and field.race else 0
+    lit = view.highlights
+    swap = row.car.idx in lit.swaps
+    mark = lit.marks.get(row.car.idx)
+    lap = lit.laps.get(row.car.idx)
     return {
         "kind": "car",
         "pos": str(row.pos),
-        "name": row.driver.person if row.car.idx in view.swaps and row.driver.person else _name(field, row.driver),
+        "name": row.driver.person if swap and row.driver.person else _name(field, row.driver),
         "gap": _row_gap(field, row, leader, view),
         "delta": delta,
         "me": field.me is not None and row.car.idx == field.me.car.idx,
-        "fight": row.car.idx in view.fights,
+        "fight": row.car.idx in lit.fights,
         "pit": row.car.on_pit_road and field.race,
         "ir": row.pos == view.ir_pos,
-        "mark": view.marks[row.car.idx].lower() if row.car.idx in view.marks and field.race else None,
+        "mark": mark.lower() if mark is not None and field.race else None,
         "wet": row.car.tire >= 0 and row.car.tire in field.info.wet_tires,
-        "swap": row.car.idx in view.swaps,
+        "swap": swap,
+        "lap": None if lap is None else {"text": lap_time_text(lap.seconds), "kind": lap.kind},
     }
 
 
@@ -213,7 +218,7 @@ def build_tower(field: Field, grid: Mapping[int, int], highlights: Highlights) -
         raise ValueError("no cars to show in the tower")
     me = field.me
     ir_pos, ir_change = _ir(order, me) if field.race else (0, None)
-    view = _View(grid=grid, fights=highlights.fights, ir_pos=ir_pos, marks=highlights.marks, swaps=highlights.swaps)
+    view = _View(grid=grid, ir_pos=ir_pos, highlights=highlights)
     rows: list[Json] = []
     shown = select_rows(len(order), None if me is None else me.pos - 1, ir_pos)
     for prev, index in zip([None, *shown[:-1]], shown, strict=True):

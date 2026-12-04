@@ -238,3 +238,13 @@ body[data-state="waiting"] .bug .live::before { background: var(--dim); }
 .map-key i { outline: .06rem solid #0f0f0b; }
 .map-key i.lead { background: var(--purple); }
 .map-key span { margin-right: .5rem; overflow: hidden; text-overflow: ellipsis; }
+
+/* A lap time, beside the row of the car that just set it, for 8 s (Chris, 12-03). No entrance animation: the tower is
+   redrawn twice a second, which would restart it. The iR tag steps aside while a lap time would touch it. */
+.row .lap { position: absolute; left: calc(100% + .5rem); top: 50%; transform: translateY(-50%); padding: .22rem .5rem;
+  font-size: .85rem; font-weight: 800; line-height: 1.2; color: var(--ink); border-radius: .25rem; }
+.row .lap-purple { background: var(--purple); }
+.row .lap-green { background: var(--up); }
+.row .lap-yellow { background: #f2c14e; }
+.row .lap-plain { background: #3a3a32; color: var(--txt); }
+.row.ir:has(.lap)::after, .row.ir:has(+ .row .lap)::after { display: none; }

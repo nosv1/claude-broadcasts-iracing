@@ -7,6 +7,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from broadcast.detectors import BattleWatch, ClosingWatch, FastestLapWatch, FlagWatch, PitWatch
+from broadcast.laps import LapWatch
 from broadcast.marks import MarkWatch, SwapWatch
 from broadcast.myrace import MyRaceWatch
 from broadcast.popups import Popup, PopupQueue
@@ -48,6 +49,7 @@ class Engine:
         self._catching = ClosingWatch(ahead=True)
         self._pressure = ClosingWatch(ahead=False)
         self._fastest = FastestLapWatch()
+        self._laps = LapWatch()
         self._pits = PitWatch()
         self._flags = FlagWatch()
         self._marks = MarkWatch()
@@ -77,7 +79,8 @@ class Engine:
         popup_json = self._queue.update(frame.session_time)
         if frame.session_time - self._tower_at >= TOWER_EVERY_S and field.my_class():
             highlights = Highlights(fights=self._battles.fights, marks=self._marks.marks,
-                                    swaps=self._swaps.recent(frame.session_time), flag=self._flags.flag)
+                                    swaps=self._swaps.recent(frame.session_time),
+                                    laps=self._laps.recent(frame.session_time), flag=self._flags.flag)
             self._tower = build_tower(field, self._grid, highlights)
             self._tower_at = frame.session_time
         return {"v": PROTOCOL, "status": "live", "tower": self._tower, "popup": popup_json,
@@ -85,6 +88,7 @@ class Engine:
 
     def _detect(self, field: Field) -> list[Popup]:
         self._sectors.update(field)
+        self._laps.update(field)
         found = self._battles.update(field)
         found += self._catching.update(field)
         found += self._pressure.update(field)
