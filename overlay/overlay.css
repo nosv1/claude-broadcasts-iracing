@@ -257,9 +257,9 @@ body[data-state="waiting"] .bug .live::before { background: var(--dim); }
 .row .n .wet { position: relative; top: -.1rem; margin-left: .3rem; flex: none; }
 .row .g.lead { font-size: .7rem; font-weight: 700; }
 
-/* The maker's logo between position and name (Chris, 12-07), in the brand's colour (his pick), set in each SVG
-   (Simple Icons, CC0, assets/makes/): dark ones lightened to show on the tower, black ones silver. On his silver row
-   they're black. An <img>, not a CSS mask: masks are refused for a page opened as a local file, as OBS opens it. */
+/* The maker's logo between position and name (Chris, 12-07): one grey, as the rest of the tower (brand colours tried
+   and dropped, his call), whatever fill the SVG has (Simple Icons, CC0, assets/makes/); black on his silver row. An
+   <img>, not a CSS mask: masks are refused for a page opened as a local file, which is how OBS opens it. */
 .row { grid-template-columns: 1.55rem 1.15rem 1fr minmax(2.75rem, auto) 1.6rem; }
-.row .mk-logo { align-self: center; width: 1.15rem; height: 1rem; object-fit: contain; }
+.row .mk-logo { align-self: center; width: 1.15rem; height: 1rem; object-fit: contain; filter: brightness(0) invert(.78); }
 .row.me .mk-logo { filter: brightness(0); }

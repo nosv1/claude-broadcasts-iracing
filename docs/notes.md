@@ -10,7 +10,9 @@ Newest first. Update at sign-off, commit as Claude.
 - One colour like the rest of the tower: grey on dark rows (`filter: invert(.78)`), black on his silver row. An `<img>`,
   not a CSS mask: the mask was refused for the page opened as a local file (how OBS opens it), seen in the render.
 - The 12-05 recording: all 39 cars got a logo. Seen only in the demo render, not live in OBS.
-- **Brand colours (his pick, later):** the fill is written into each SVG. Simple Icons' hex, lightened (same hue) until
+- **Brand colours tried, then dropped (his call: "ditch the colors, icons look good"):** the tower draws every logo
+  grey again (`filter: brightness(0) invert(.78)`, so the fills in the SVGs don't matter); the McLaren speedmark stays.
+  What was tried: the fill is written into each SVG. Simple Icons' hex, lightened (same hue) until
   3:1 against the tower's lighter band #303023; black brands (Acura, AMG, Cadillac, Kia, Mazda) are silver #c9c8c0.
   McLaren is the speedmark alone (his ask: the wordmark is long), cut from the wordmark's first shape, papaya #ff8000
   (Claude's call). His silver row draws them black. Colours were set by a one-off script, not kept; the test checks
