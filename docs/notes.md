@@ -2,6 +2,16 @@
 
 Newest first. Update at sign-off, commit as Claude.
 
+## 2026-12-07 (desktop, afternoon)
+
+- **Maker logos on the tower** (his ask): a column between position and name. CarPath -> logo in `makes.py` (prefixes;
+  Aston Martin is "amvantage", Mercedes uses the AMG mark since Simple Icons has no star). 21 SVGs from Simple Icons
+  16.40.0 (CC0) in `overlay/assets/makes/`; a car with no logo (Dallara, Ray, Formula iR) gets an empty cell.
+- One colour like the rest of the tower: grey on dark rows (`filter: invert(.78)`), black on his silver row. An `<img>`,
+  not a CSS mask: the mask was refused for the page opened as a local file (how OBS opens it), seen in the render.
+- The 12-05 recording: all 39 cars got a logo. Seen only in the demo render, not live in OBS.
+- **His call:** wide wordmarks (McLaren, AMG, Aston Martin) are small at this size; fine, or bigger column, or colour?
+
 ## 2026-12-03 (desktop, night)
 
 - **Lap times beside the tower** (`laps.py`, his idea): when a car finishes a lap, its time shows for 8 s to the right

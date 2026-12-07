@@ -256,3 +256,10 @@ body[data-state="waiting"] .bug .live::before { background: var(--dim); }
 .row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .row .n .wet { position: relative; top: -.1rem; margin-left: .3rem; flex: none; }
 .row .g.lead { font-size: .7rem; font-weight: 700; }
+
+/* The maker's logo between position and name (Chris, 12-07): one colour, as the rest of the tower. Simple Icons (CC0,
+   assets/makes/) are black; a filter greys them on dark rows. An <img>, not a CSS mask: masks are refused for a page
+   opened as a local file, which is how OBS opens it. */
+.row { grid-template-columns: 1.55rem 1.15rem 1fr minmax(2.75rem, auto) 1.6rem; }
+.row .mk-logo { align-self: center; width: 1.15rem; height: 1rem; object-fit: contain; filter: invert(.78); }
+.row.me .mk-logo { filter: none; }

@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 import yaml
 
+from broadcast.makes import car_make
 from broadcast.telemetry import BadDataError
 
 MAX_SESSION_INFO_BYTES = 4 * 1024 * 1024
@@ -35,6 +36,7 @@ class Driver:
     irating: int
     est_lap: float
     person: str = ""  # the human at the wheel ("N. Osbaldeston"); differs from `short` in team races
+    make: str = ""  # the maker's logo file ("bmw"), "" when there's no logo for it (makes.py)
 
 
 @dataclass(frozen=True, slots=True)
@@ -143,6 +145,7 @@ def _driver(entry: Mapping[str, object], *, team_race: bool) -> Driver | None:
         irating=max(_int_field(entry, "IRating", 0), 1),
         est_lap=float(est) if isinstance(est, int | float) and est > 0 else DEFAULT_LAP_SECONDS,
         person=person,
+        make=car_make(str(entry.get("CarPath") or "")),
     )
 
 

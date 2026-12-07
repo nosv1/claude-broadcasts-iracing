@@ -27,6 +27,7 @@ DriverInfo:
    UserName: Tom Smith55
    CarClassID: 3188
    CarClassShortName: FIA F4
+   CarPath: bmwm4gt3
    CarClassColor: 0xffda59
    CarClassEstLapTime: 91.9921
    IRating: 2150
@@ -97,6 +98,7 @@ def test_driver_names_and_class() -> None:
     assert tom.irating == 2150
     assert abs(tom.est_lap - 91.9921) < 1e-9
     assert bob.est_lap == 90.0
+    assert (tom.make, bob.make) == ("bmw", "")  # Bob has no CarPath: no logo
 
 
 @pytest.mark.parametrize("raw", [b"- just\n- a list\n", b"key: [unclosed\n", b"x" * (5 * 1024 * 1024)])

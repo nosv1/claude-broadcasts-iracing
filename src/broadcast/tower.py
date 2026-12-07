@@ -167,6 +167,7 @@ def _car_row(field: Field, row: Standing, leader: Standing, view: _View) -> Json
         "kind": "car",
         "pos": str(row.pos),
         "name": row.driver.person if swap and row.driver.person else _name(field, row.driver),
+        "make": row.driver.make or None,
         "gap": _row_gap(field, row, leader, view),
         "delta": delta,
         "me": field.me is not None and row.car.idx == field.me.car.idx,

@@ -5,8 +5,9 @@
 
 /**
  * @typedef {{text: string, kind: string}} LapTime
- * @typedef {{kind: "car", pos: string, name: string, gap: string, delta: number, me: boolean, fight: boolean,
- *   pit: boolean, ir: boolean, mark: string | null, wet: boolean, swap: boolean, lap: LapTime | null}} CarRow
+ * @typedef {{kind: "car", pos: string, name: string, make: string | null, gap: string, delta: number, me: boolean,
+ *   fight: boolean, pit: boolean, ir: boolean, mark: string | null, wet: boolean, swap: boolean,
+ *   lap: LapTime | null}} CarRow
  * @typedef {{kind: "gap", text: string}} SkipRow
  * @typedef {{name: string, color: string, leader: string, gap: string}} ClassRow
  * @typedef {{header: string, label: string, rows: (CarRow | SkipRow)[], classes: ClassRow[], foot: string,
@@ -38,6 +39,10 @@
   const MAP_SIZE = 1000;
   const SVG = "http://www.w3.org/2000/svg";
   const DOTS = new Map([["pit", 18], ["car", 24], ["lead", 30], ["me", 40]]); // radius by kind
+  // Logo files in assets/makes/ (Simple Icons, CC0); the same names as makes.py.
+  const MAKES = new Set(["acura", "amg", "astonmartin", "audi", "bmw", "cadillac", "chevrolet", "ferrari", "ford",
+    "honda", "hyundai", "kia", "lamborghini", "mazda", "mclaren", "nissan", "porsche", "renault", "subaru", "toyota",
+    "volkswagen"]);
   const COLOR = /^#[0-9a-f]{6}$/;
   const MARKS = new Set(["black", "slow", "repair", "tow", "dq", "blue"]);
   const LAPS = new Set(["purple", "green", "yellow", "plain"]);
@@ -90,7 +95,8 @@
     if (raw.kind !== "car" || pos === null || name === null || gap === null || typeof raw.delta !== "number") {
       return null;
     }
-    return { kind: "car", pos, name, gap, delta: raw.delta, me: raw.me === true, fight: raw.fight === true,
+    return { kind: "car", pos, name, make: readMake(raw), gap, delta: raw.delta, me: raw.me === true,
+      fight: raw.fight === true,
       pit: raw.pit === true, ir: raw.ir === true, mark: readMark(raw), wet: raw.wet === true,
       swap: raw.swap === true, lap: readLapTime(raw.lap) };
   }
@@ -100,6 +106,13 @@
   function readFlag(raw) {
     const flag = text(raw, "flag");
     return flag !== null && FLAGS.has(flag) ? flag : null;
+  }
+
+  /** The maker's logo name, or null; only names with a file in assets/makes/ (makes.py), so nothing else is fetched.
+   * @param {Record<string, unknown>} raw @returns {string | null} */
+  function readMake(raw) {
+    const make = text(raw, "make");
+    return make !== null && MAKES.has(make) ? make : null;
   }
 
   /** A driver's mark (black, slow, repair, tow, dq), or null; anything else is ignored rather than drawn.
@@ -290,6 +303,17 @@
     return row.gap === "Leader" ? "g lead" : "g";
   }
 
+  /** The maker's logo, or an empty cell when there's none, so names line up.
+   * @param {string | null} make @returns {HTMLElement} */
+  function makeLogo(make) {
+    if (make === null) { return el("i", "mk-logo"); }
+    const img = document.createElement("img");
+    img.className = "mk-logo";
+    img.alt = "";
+    img.src = `assets/makes/${make}.svg`;
+    return img;
+  }
+
   /** @param {CarRow} row @returns {HTMLElement} */
   function carRow(row) {
     const flags = [row.me ? "me" : "", row.fight ? "fight" : "", row.ir ? "ir" : "", row.swap ? "swap" : ""]
@@ -299,7 +323,7 @@
     const name = el("span", "n");
     name.append(el("span", "nm", row.name));
     if (row.wet) { name.append(el("b", "wet", "W")); }
-    e.append(el("span", "p", row.pos), name, el("span", gapClass(row), row.gap), el("span", deltaCls, delta));
+    e.append(el("span", "p", row.pos), makeLogo(row.make), name, el("span", gapClass(row), row.gap), el("span", deltaCls, delta));
     if (row.lap !== null) { e.append(el("b", "lap lap-" + row.lap.kind, row.lap.text)); }
     return e;
   }
@@ -499,8 +523,8 @@
 
   /** @param {Partial<CarRow> & {pos: string, name: string, gap: string}} fields @returns {CarRow} */
   function demoRow(fields) {
-    return { kind: "car", delta: 0, me: false, fight: false, pit: false, ir: false, mark: null, wet: false, swap: false,
-      lap: null, ...fields };
+    return { kind: "car", make: null, delta: 0, me: false, fight: false, pit: false, ir: false, mark: null, wet: false,
+      swap: false, lap: null, ...fields };
   }
 
   /** @returns {Popup} */
@@ -557,6 +581,12 @@
       demoRow({ pos: "18", name: "K. Adeyemi", gap: "SLOW", mark: "slow" }),
       demoRow({ pos: "19", name: "P. Ivers", gap: "REPAIR", delta: -1, mark: "repair" }),
     ];
+    const makes = ["porsche", "bmw", "ferrari", "mclaren", "amg", "astonmartin", "lamborghini", "chevrolet", "ford",
+      "audi", "acura"];
+    let k = 0;
+    for (const r of rows) {
+      if (r.kind === "car") { r.make = makes[k % makes.length] ?? null; k += 1; }
+    }
     const flag = document.body.dataset["flag"] ?? null;
     const labels = { green: "GREEN FLAG", yellow: "YELLOW", caution: "CAUTION", white: "FINAL LAP", checkered: "CHECKERED" };
     const label = flag !== null && flag in labels ? labels[/** @type {keyof typeof labels} */ (flag)] : "INTERVAL";
