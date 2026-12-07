@@ -10,7 +10,12 @@ Newest first. Update at sign-off, commit as Claude.
 - One colour like the rest of the tower: grey on dark rows (`filter: invert(.78)`), black on his silver row. An `<img>`,
   not a CSS mask: the mask was refused for the page opened as a local file (how OBS opens it), seen in the render.
 - The 12-05 recording: all 39 cars got a logo. Seen only in the demo render, not live in OBS.
-- **His call:** wide wordmarks (McLaren, AMG, Aston Martin) are small at this size; fine, or bigger column, or colour?
+- **Brand colours (his pick, later):** the fill is written into each SVG. Simple Icons' hex, lightened (same hue) until
+  3:1 against the tower's lighter band #303023; black brands (Acura, AMG, Cadillac, Kia, Mazda) are silver #c9c8c0.
+  McLaren is the speedmark alone (his ask: the wordmark is long), cut from the wordmark's first shape, papaya #ff8000
+  (Claude's call). His silver row draws them black. Colours were set by a one-off script, not kept; the test checks
+  every SVG has a fill.
+- Still small: AMG and Aston Martin (wide marks). Not raised yet.
 
 ## 2026-12-03 (desktop, night)
 
