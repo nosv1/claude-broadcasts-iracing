@@ -116,7 +116,8 @@ def test_weather_popups() -> None:
     watch = WeatherWatch()
     cars = {0: car(3.5), 1: car(3.4)}
     tags = []
-    steps = [(0, 1, 0.0, False), (1, 1, 0.2, False), (2, 1, 0.2, True), (3, 4, 0.2, True), (40, 4, 0.2, True)]
+    steps = [(-10, 1, 0.0, False), (0, 1, 0.0, False), (1, 1, 0.2, False), (2, 1, 0.2, True), (3, 4, 0.2, True),
+             (40, 4, 0.2, True)]
     for t, wetness, rain, declared in steps:
         found = watch.update(field_of(cars, info, SessionTime=100.0 + t, TrackWetness=wetness, Precipitation=rain,
                                       WeatherDeclaredWet=declared))
@@ -261,10 +262,21 @@ def test_track_temperature_popup() -> None:
     watch = WeatherWatch()
     cars = {0: car(3.5), 1: car(3.4)}
     tags = []
-    for t, temp in ((0, 25.0), (1, 27.0), (2, 28.4), (3, 29.0)):
+    for t, temp in ((-10, 25.0), (0, 25.0), (1, 27.0), (2, 28.4), (3, 29.0)):
         found = watch.update(field_of(cars, info, SessionTime=100.0 + t, TrackTempCrew=temp))
         tags += [(p.title, p.detail) for p in found]
     assert tags == [("Track 28°C", "+3°C · Dry · Track 28°C")]
+
+
+def test_weather_waits_out_the_placeholder_at_a_session_start() -> None:
+    """Pocono 12-09: 32.6°C for the first 5 s of the race, then 20.6°C. No popup, and 20.6°C is the baseline."""
+    info = make_info(2)
+    watch = WeatherWatch()
+    cars = {0: car(3.5), 1: car(3.4)}
+    found = []
+    for t, temp, wetness in ((0.1, 32.6, 0), (5.3, 20.6, 1), (10.2, 20.6, 1), (60.0, 22.2, 1), (90.0, 24.0, 1)):
+        found += watch.update(field_of(cars, info, SessionTime=t, TrackTempCrew=temp, TrackWetness=wetness))
+    assert [p.title for p in found] == ["Track 24°C"]
 
 
 def test_team_race_names_alternate_with_drivers() -> None:

@@ -1,6 +1,10 @@
 """Weather for the tower footer, and popups when it changes enough to matter: rain starting or stopping, a wet race
 declared, the track getting wetter or drying by two steps or more (held 30 s, so a passing shower doesn't flicker),
 and the track temperature moving 3°C (about 5°F) from the last one shown.
+
+For the first seconds of a session iRacing reports placeholder weather (Pocono 12-09: track 32.6°C for 5 s, then the
+real 20.6°C, in qualifying and the race; DRE made the same wrong calls on joining), so nothing is read until the watch
+has seen SETTLE_S of the session.
 """
 
 from collections import deque
@@ -20,6 +24,7 @@ RAIN_OFF = 0.01
 LEVEL_STEP = 2
 LEVEL_HOLD_S = 30.0
 TEMP_STEP_C = 3.0
+SETTLE_S = 10.0
 # The footer's rain arrow: how hard it rains now against three minutes ago. Tonight's steady rain (12-03) drifted about
 # one point in four minutes; its one real dip was about 20 points.
 TREND_EVERY_S = 10.0
@@ -78,7 +83,7 @@ class RainTrend:
 
 
 class WeatherWatch:
-    """Edges in the weather during a race. The first frame only sets the baseline."""
+    """Edges in the weather during a race. The first frame after SETTLE_S only sets the baseline."""
 
     def __init__(self) -> None:
         self._raining: bool | None = None
@@ -86,12 +91,16 @@ class WeatherWatch:
         self._level: int | None = None
         self._pending_since: float | None = None
         self._temp_c: float | None = None  # the track temperature last shown
+        self._first_seen: float | None = None  # session time of the first frame this watch saw
 
     def update(self, field: Field) -> list[Popup]:
         """Popups for rain, a wet declaration, and a lasting change in wetness."""
         if not field.race:
             return []
         weather, now = field.frame.weather, field.frame.session_time
+        self._first_seen = now if self._first_seen is None else self._first_seen
+        if now - self._first_seen < SETTLE_S:
+            return []
         out: list[Popup] = []
         raining = weather.precipitation >= RAIN_ON or (bool(self._raining) and weather.precipitation > RAIN_OFF)
         if self._raining is not None and raining != self._raining:
