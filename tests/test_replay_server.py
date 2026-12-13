@@ -1,8 +1,11 @@
 """Recordings, the engine end to end, and the websocket hub."""
 
 import asyncio
+import gzip
+import io
 import json
 import socket
+import tarfile
 from typing import TYPE_CHECKING
 
 import pytest
@@ -50,6 +53,40 @@ def test_recording_skips_bad_lines(tmp_path: Path) -> None:
     assert [s.frame.session_time for s in samples] == [10.0, 10.1]
     assert samples[0].info.drivers[1].short == "B. Racer"
     assert recording.race_session() == 0
+
+
+def write_archived(folder: Path) -> Path:
+    """The same recording the way Soma archives it: frames.txt.gz and yaml_history.tar.gz with index.json first."""
+    raw = write_recording(folder / "raw")
+    (folder / "frames.txt.gz").write_bytes(gzip.compress((raw / "frames.txt").read_bytes()))
+    later = YAML.replace(b"Test Park", b"Later Park")
+    files = [("index.json", b'{"1": "0000001-a.yaml"}'), ("0000001-a.yaml", YAML), ("0000005-b.yaml", later)]
+    with tarfile.open(folder / "yaml_history.tar.gz", "w:gz") as archive:
+        for name, data in files:
+            entry = tarfile.TarInfo(name)
+            entry.size = len(data)
+            archive.addfile(entry, io.BytesIO(data))
+    return folder
+
+
+def test_archived_recording_plays_like_a_raw_one(tmp_path: Path) -> None:
+    recording = Recording(write_archived(tmp_path / "rec"))
+    assert recording.race_session() == 0
+    samples = list(recording.samples())
+    assert [s.frame.session_time for s in samples] == [10.0, 10.1]
+    assert samples[0].info.drivers[1].short == "B. Racer"
+    assert list(recording.samples())[1].frame.session_time == 10.1
+
+
+def test_archived_yaml_out_of_tick_order_is_refused(tmp_path: Path) -> None:
+    folder = write_archived(tmp_path / "rec")
+    with tarfile.open(folder / "yaml_history.tar.gz", "w:gz") as archive:
+        for name in ("0000009-a.yaml", "0000002-b.yaml"):
+            entry = tarfile.TarInfo(name)
+            entry.size = len(YAML)
+            archive.addfile(entry, io.BytesIO(YAML))
+    with pytest.raises(ValueError, match="out of tick order"):
+        Recording(folder)
 
 
 def test_recording_needs_frames_and_yaml(tmp_path: Path) -> None:

@@ -28,7 +28,8 @@ Claude) and [docs/ideas.md](docs/ideas.md) (the brainstorm; nothing is decided u
 - **Run it:** setup once with `uv sync` and `npm ci`. Then `uv run broadcast live` (from iRacing),
   `uv run broadcast replay <recording folder> [--speed 4] [--from-lap 8]`, or `uv run broadcast replay <folder>
   --speed 0 --print --no-server` to list the popups a race would show. Soma's recordings
-  (`../iracing-soma/recordings/<date>/`) play as they are. Stream Deck and OBS setup: [docs/setup.md](docs/setup.md).
+  play as they are: raw while Soma writes them, and archived once finished (`frames.txt.gz` +
+  `yaml_history.tar.gz` in `~/OneDrive/Soma shares/<kind>/<series>/<start time>/`, since 12-13). Stream Deck and OBS setup: [docs/setup.md](docs/setup.md).
   To view the page without Python, open `overlay/index.html?demo=short&bg=1` in a browser.
 
 ## Coding standard

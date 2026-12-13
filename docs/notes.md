@@ -2,6 +2,19 @@
 
 Newest first. Update at sign-off, commit as Claude.
 
+## 2026-12-13 (project thread, afternoon)
+
+- **Replay reads Soma's archived recordings** (his ask: "ensure testing is still possible"). Since 12-13 Soma moves each
+  finished recording to `OneDrive/Soma shares/<kind>/<series>/<start time>/` as `frames.txt.gz` + `yaml_history.tar.gz`
+  and deletes the raw copy, so `../iracing-soma/recordings` is empty. `Recording` now takes either layout; the YAML
+  archive is read front to back (a gzip stream can't seek), one file at a time.
+- Checked: this repo's 12-09 recording archived by hand replays with the same 108 popup lines as the raw one; Soma's
+  Pocono 12-09 archive (77k frames) plays in about 2 min at `--speed 0` (P20 to P11).
+- Seen, not looked into: a Pocono popup "Track 69°F | -22°F" at 0:06, an odd change at the start.
+- **Soma feed to the overlay** (calls + race state): proposed, his to decide later. He isn't sure he wants the overlay
+  to need Soma running, so any feed stays optional with the overlay's own reader as the fallback. The CLAUDE.md
+  boundary line (Soma side is his to write) predates Soma's 12-08 "Claude builds" switch.
+
 ## 2026-12-07 (desktop, afternoon)
 
 - **Maker logos on the tower** (his ask): a column between position and name. CarPath -> logo in `makes.py` (prefixes;
