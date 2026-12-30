@@ -45,6 +45,9 @@ the other. Soma's spoken calls already reach the stream through the Quest audio;
   localhost:5317 while it runs). The UI stays. Add a corner, always on, with Soma's predictions: predicted pit
   stops, race outlook numbers. Open: does this retire the "strategy off by default" rule below (opponents watch
   the stream)? Does the overlay still run without Soma?
+  **12-30, later (his):** strategy stays off the stream after all; watching a race back is now Soma's own pit wall page (its
+  backlog, App: "Pit wall for watching a race back"), his video beside it. What stays here, for later: the overlay on Soma's
+  numbers instead of its own, the look kept for now, live numbers rather than static popups.
 - **Popups feel live (his, 12-30):** like F1's graphics. A battle popup shows the live delta ticking, not one
   number; a lap time popup runs the live lap clock with it. Moving, not static. Weigh against "no constant
   animations" below (a ticking number is cheap; check GPU in VR).
