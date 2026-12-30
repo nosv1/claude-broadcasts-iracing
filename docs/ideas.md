@@ -38,6 +38,17 @@ the other. Soma's spoken calls already reach the stream through the Quest audio;
 - **Flags:** yellow ahead, white flag / final lap, checkered with finish and iRating change.
 - **Off-track or slow car ahead** (telemetry reports track surface per car).
 
+## Backlog
+
+- **Soma debug screen (his, 12-30, by voice while driving):** the overlay becomes a live debug view of Soma, for
+  watching the stream back. Rip out the overlay's own numbers; the screen shows Soma's (Soma serves pages at
+  localhost:5317 while it runs). The UI stays. Add a corner, always on, with Soma's predictions: predicted pit
+  stops, race outlook numbers. Open: does this retire the "strategy off by default" rule below (opponents watch
+  the stream)? Does the overlay still run without Soma?
+- **Popups feel live (his, 12-30):** like F1's graphics. A battle popup shows the live delta ticking, not one
+  number; a lap time popup runs the live lap clock with it. Moving, not static. Weigh against "no constant
+  animations" below (a ticking number is cheap; check GPU in VR).
+
 ## Ground rules
 
 - A popup queue with priorities and a minimum time between popups. Never spammy.
